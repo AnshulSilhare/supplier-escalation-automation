@@ -763,7 +763,11 @@
     try {
       let mdText = '';
       try {
-        const apiRes = await fetch(API_URL + '?t=' + new Date().getTime());
+        // getWebhookUrl() already appends a fresh ?t= cache-buster; build the URL per request
+        const dataUrl = typeof window.getWebhookUrl === 'function'
+          ? window.getWebhookUrl('webhook/dashboard-data')
+          : API_URL + '?t=' + Date.now();
+        const apiRes = await fetch(dataUrl);
         const rawJson = await apiRes.json();
         const json = (Array.isArray(rawJson) && rawJson[0] && rawJson[0].json) ? rawJson[0].json : rawJson;
 
