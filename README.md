@@ -2,6 +2,8 @@
 
 > **Autonomous multi-tier supply chain orchestration platform featuring 8 live dashboards, 11 n8n automation pipelines, Google Sheets live databases, and Gemini AI narrative intelligence.**
 
+> **Demo data notice (16 Dec 2026):** The n8n backend runs on a free-tier Render service that may be asleep or offline. When a dashboard cannot reach it, the page shows embedded sample data under a visible **"DEMO DATA (snapshot)"** banner, and Run/Approve buttons report that nothing was executed. The scheduled `daily-po-run` GitHub Action is disabled until the backend is redeployed (it can still be run manually).
+
 ---
 
 ## 🏗️ Architecture

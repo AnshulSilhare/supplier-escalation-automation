@@ -18,3 +18,48 @@ function getWebhookUrl(endpoint) {
 
 window.N8N_BASE_URL = N8N_BASE_URL;
 window.getWebhookUrl = getWebhookUrl;
+
+// ---- Honest demo-data banner -------------------------------------------------
+// Pages ship with embedded sample data used when the n8n backend is unreachable.
+// This wrapper detects failed calls to the backend (network error, timeout, or
+// non-2xx) and shows a banner so sample data is never mistaken for live data.
+(function () {
+    const GET_TIMEOUT_MS = 15000; // free-tier Render can be asleep; don't hang the UI
+    const nativeFetch = window.fetch.bind(window);
+    window.CT_DEMO_MODE = false;
+
+    function showBanner() {
+        window.CT_DEMO_MODE = true;
+        const mount = () => {
+            if (document.getElementById('ct-demo-banner') || !document.body) return;
+            const b = document.createElement('div');
+            b.id = 'ct-demo-banner';
+            b.setAttribute('role', 'status');
+            b.style.cssText = 'position:sticky;top:0;z-index:99999;background:#7c4a03;color:#fff8e1;' +
+                'padding:8px 14px;font:600 13px/1.4 system-ui,sans-serif;text-align:center;' +
+                'border-bottom:1px solid #f5b942;';
+            b.textContent = 'DEMO DATA (snapshot): the live n8n backend is offline or waking up, so figures shown are sample data, not live. Actions such as Run/Approve do not execute.';
+            document.body.insertBefore(b, document.body.firstChild);
+        };
+        if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+    }
+    window.ctShowDemoBanner = showBanner;
+
+    window.fetch = function (input, init) {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (!url.startsWith(N8N_BASE_URL)) return nativeFetch(input, init);
+
+        const method = ((init && init.method) || 'GET').toUpperCase();
+        let opts = init;
+        let timer;
+        if (method === 'GET' && !(init && init.signal)) {
+            const ctrl = new AbortController();
+            timer = setTimeout(() => ctrl.abort(), GET_TIMEOUT_MS);
+            opts = Object.assign({}, init, { signal: ctrl.signal });
+        }
+        return nativeFetch(input, opts).then(
+            (res) => { clearTimeout(timer); if (!res.ok) showBanner(); return res; },
+            (err) => { clearTimeout(timer); showBanner(); throw err; }
+        );
+    };
+})();

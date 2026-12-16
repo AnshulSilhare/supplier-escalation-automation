@@ -526,7 +526,7 @@
                 }
             } catch (e) {
                 console.warn(e);
-                showToast('Mock Automation triggered (Webhook unreachable)', true);
+                showToast('Backend offline: automation was NOT run (demo data only)', true);
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i data-lucide="zap" size="18"></i> Run Automation';

@@ -622,7 +622,8 @@
             lucide.createIcons();
 
             try {
-                await fetch(`${N8N_BASE_URL}/webhook/run-quality`, { method: 'POST' });
+                const runRes = await fetch(`${N8N_BASE_URL}/webhook/run-quality`, { method: 'POST' });
+                if (!runRes.ok) throw new Error('Backend returned ' + runRes.status);
                 btn.innerHTML = `<i data-lucide="check"></i> Done`;
                 setTimeout(() => {
                     btn.innerHTML = originalText;

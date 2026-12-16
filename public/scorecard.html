@@ -507,7 +507,7 @@
             } else {
                 dot.style.backgroundColor = 'var(--amber)';
                 dot.style.boxShadow = '0 0 8px var(--amber)';
-                text.textContent = 'Mock Data';
+                text.textContent = 'Demo Data (Offline)';
             }
         }
         
@@ -545,7 +545,7 @@
                     showToast('Failed to trigger automation.');
                 }
             } catch (error) {
-                showToast('Trigger sent (simulated offline mode).');
+                showToast('Backend offline: automation was NOT run (demo data only).');
             }
         }
 

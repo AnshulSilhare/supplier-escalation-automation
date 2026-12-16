@@ -500,7 +500,7 @@
             } else {
                 dot.style.backgroundColor = 'var(--status-amber)';
                 dot.style.boxShadow = '0 0 8px var(--status-amber)';
-                text.textContent = 'Mock Data (Offline)';
+                text.textContent = 'Demo Data (Offline)';
             }
         }
 
@@ -544,7 +544,7 @@
                     throw new Error('Webhook error');
                 }
             } catch (error) {
-                alert('Failed to connect to n8n webhook. Using mock response.');
+                alert('The n8n backend is offline, so nothing was run. Showing demo data only.');
                 console.error(error);
             } finally {
                 loading.style.display = 'none';

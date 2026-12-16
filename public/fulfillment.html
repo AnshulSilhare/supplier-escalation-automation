@@ -550,10 +550,11 @@
             lucide.createIcons();
             
             try {
-                await fetch(`${N8N_BASE_URL}/webhook/run-fulfillment`, {
+                const runRes = await fetch(`${N8N_BASE_URL}/webhook/run-fulfillment`, {
                     method: 'POST',
                     body: JSON.stringify({ action: 'run_fulfillment', timestamp: new Date().toISOString() })
                 });
+                if (!runRes.ok) throw new Error('Backend returned ' + runRes.status);
                 btn.innerHTML = '<i data-lucide="check" width="16" height="16"></i> Success';
             } catch (err) {
                 btn.innerHTML = '<i data-lucide="x" width="16" height="16"></i> Failed';

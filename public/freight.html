@@ -342,7 +342,8 @@
     const themeStr = localStorage.getItem('sc-theme') || 'dark';
     document.documentElement.setAttribute('data-theme', themeStr);
     const initialIcon = themeStr === 'dark' ? 'sun' : 'moon';
-    document.getElementById('theme-icon').setAttribute('data-lucide', initialIcon);
+    const themeIconEl = document.getElementById('theme-icon'); // not present on this page
+    if (themeIconEl) themeIconEl.setAttribute('data-lucide', initialIcon);
     
     lucide.createIcons();
 
@@ -408,7 +409,7 @@
             txt.textContent = 'Live Data';
         } else {
             dot.classList.remove('connected');
-            txt.textContent = 'Mock Data (Offline)';
+            txt.textContent = 'Demo Data (Offline)';
         }
     }
 
@@ -546,7 +547,8 @@
         lucide.createIcons();
 
         try {
-            await fetch(`${N8N_BASE_URL}/webhook/run-freight`, { method: 'POST' });
+            const runRes = await fetch(`${N8N_BASE_URL}/webhook/run-freight`, { method: 'POST' });
+            if (!runRes.ok) throw new Error('Backend returned ' + runRes.status);
             setTimeout(() => {
                 btn.innerHTML = `<i data-lucide="check"></i> Success`;
                 lucide.createIcons();

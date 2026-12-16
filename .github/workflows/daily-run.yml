@@ -3,8 +3,9 @@
 # Repo secrets needed: N8N_BASE_URL (e.g. https://your-service.onrender.com), N8N_RUN_TOKEN
 name: daily-po-run
 on:
-  schedule:
-    - cron: "30 2 * * *"
+  # schedule disabled 2026-12-16: backend offline. Restore after redeploying n8n:
+  # schedule:
+  #   - cron: "30 2 * * *"
   workflow_dispatch: {}
 jobs:
   run:
