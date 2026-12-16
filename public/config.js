@@ -58,7 +58,21 @@ window.getWebhookUrl = getWebhookUrl;
             opts = Object.assign({}, init, { signal: ctrl.signal });
         }
         return nativeFetch(input, opts).then(
-            (res) => { clearTimeout(timer); if (!res.ok) showBanner(); return res; },
+            (res) => {
+                clearTimeout(timer);
+                if (!res.ok) { showBanner(); return res; }
+                if (method !== 'GET') return res;
+                // A 200 with an empty body ('', {}, []) means the workflow ran but returned
+                // no data. Treat as unavailable so the page falls back to its sample data.
+                return res.clone().text().then((t) => {
+                    const v = t.trim();
+                    if (v === '' || v === '{}' || v === '[]' || v === 'null') {
+                        showBanner();
+                        throw new Error('n8n returned an empty response');
+                    }
+                    return res;
+                });
+            },
             (err) => { clearTimeout(timer); showBanner(); throw err; }
         );
     };
