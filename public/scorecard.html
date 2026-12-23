@@ -317,7 +317,7 @@
         <div class="header-actions">
             <div class="connection-status">
                 <div class="dot" id="statusDot"></div>
-                <span id="statusText">Connected</span>
+                <span id="statusText">Checking connection…</span>
             </div>
             <button class="btn-run" onclick="runAutomation()">
                 <i data-lucide="play" size="18"></i> Run Automation
@@ -393,7 +393,7 @@
             { name: "Shakti Steel Corp", grade: "D", otif: 62.0, quality: 71.3, costVar: 8.5, lead: 9.2, commentary: "Significant quality issues. 3 incidents in past..." },
             { name: "Rajput Polymers", grade: "A", otif: 91.4, quality: 95.1, costVar: -0.3, lead: 4.5, commentary: "Top-tier supplier. Zero defects this quarter..." },
             { name: "Gujarat Oils Ltd", grade: "B", otif: 78.0, quality: 85.5, costVar: 2.1, lead: 7.1, commentary: "Adequate performance but lead time trending up..." },
-            { name: "Deccan Foods Pvt", grade: "A", otif: 88.3, quality: 90.2, costVar: 0.8, lead: 5.2, commentary: "Reliable food staples supplier. Minor cost..." },
+            { name: "Palash Valley Foods", grade: "A", otif: 88.3, quality: 90.2, costVar: 0.8, lead: 5.2, commentary: "Reliable food staples supplier. Minor cost..." },
             { name: "Tamil Packaging Co", grade: "B", otif: 75.0, quality: 82.0, costVar: 3.4, lead: 6.8, commentary: "Packaging quality inconsistent in monsoon..." },
             { name: "Indus Spice Traders", grade: "C", otif: 68.5, quality: 78.0, costVar: 5.2, lead: 8.5, commentary: "Frequent short-deliveries. Needs supplier dev..." },
             { name: "NorthStar Logistics", grade: "B", otif: 79.0, quality: 88.0, costVar: 1.0, lead: 6.0, commentary: "Good quality but OTIF affected by transit..." }
@@ -451,7 +451,7 @@
                 { label: 'Shakti Steel Corp', data: [62, 71, 55, 65] },
                 { label: 'Rajput Polymers', data: [91, 95, 82, 88] },
                 { label: 'Gujarat Oils Ltd', data: [78, 85, 90, 72] },
-                { label: 'Deccan Foods', data: [88, 90, 85, 82] }
+                { label: 'Palash Valley Foods', data: [88, 90, 85, 82] }
             ];
             myRadarChart = new Chart(ctx, {
                 type: 'radar',

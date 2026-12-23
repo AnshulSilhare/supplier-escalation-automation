@@ -313,7 +313,7 @@
             <h1><i data-lucide="coffee" style="color: var(--accent)"></i> Morning Operations Brief — September 27, 2026</h1>
             <div class="connection-status">
                 <div class="status-dot" id="conn-dot"></div>
-                <span id="conn-text">Connected</span>
+                <span id="conn-text">Checking connection…</span>
             </div>
         </div>
 
@@ -431,7 +431,7 @@
             
             <p>📦 <strong>Procurement:</strong> 5 active POs tracked. 1 overdue (PO-2012 from Shakti Steel Corp — 3 days past ETA). The AI risk assessment has auto-drafted an escalation email pending your approval.</p>
             
-            <p>🚚 <strong>Logistics:</strong> 7 shipments in transit, 3 delayed. GATI carrier shows poorest OTD at 73%. Recommend scheduling a carrier performance review.</p>
+            <p>🚚 <strong>Logistics:</strong> 7 shipments in transit, 3 delayed. Carrier C shows poorest OTD at 73%. Recommend scheduling a carrier performance review.</p>
             
             <p>🔬 <strong>Quality:</strong> 4 open quality cases. Shakti Steel Corp flagged critical with 10% defect rate across 3 incidents. SCAR recommended.</p>
             
@@ -445,7 +445,7 @@
             <ol>
                 <li>Approve escalation email to Shakti Steel Corp</li>
                 <li>Initiate contract renewal for Indus Spice Traders</li>
-                <li>Schedule carrier review meeting with GATI</li>
+                <li>Schedule carrier review meeting with Carrier C</li>
                 <li>Review Kolkata warehouse staffing plan</li>
             </ol>
         </div>
@@ -455,10 +455,10 @@
             <button class="btn btn-primary" onclick="runAllAutomations()">
                 <i data-lucide="play"></i> Run All Automations
             </button>
-            <button class="btn btn-blue" onclick="alert('Exporting PDF...')">
+            <button class="btn btn-blue" onclick="alert('Not available in this demo. No PDF was created.')">
                 <i data-lucide="download"></i> Export PDF Report
             </button>
-            <button class="btn btn-purple" onclick="alert('Sending digest email...')">
+            <button class="btn btn-purple" onclick="alert('Not available in this demo. No email was sent.')">
                 <i data-lucide="mail"></i> Send Digest Email
             </button>
             <button class="btn btn-secondary" onclick="fetchData()">

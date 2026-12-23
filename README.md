@@ -1,6 +1,6 @@
 # 🌐 Supply Chain AI Control Tower
 
-> **Autonomous multi-tier supply chain orchestration platform featuring 8 live dashboards, 11 n8n automation pipelines, Google Sheets live databases, and Gemini AI narrative intelligence.**
+> **Supply chain control tower with 8 dashboards and 11 n8n workflows, Google Sheets as the data source, and Gemini for written summaries. The public demo uses sample data.**
 
 > **Demo data notice (16 Dec 2026):** The n8n backend runs on a free-tier Render service that may be asleep or offline. When a dashboard cannot reach it, the page shows embedded sample data under a visible **"DEMO DATA (snapshot)"** banner, and Run/Approve buttons report that nothing was executed. The scheduled `daily-po-run` GitHub Action is disabled until the backend is redeployed (it can still be run manually).
 
@@ -24,7 +24,7 @@ Frontend (Render Static Site)
 n8n Automation Engine (Render Web Service + Supabase PostgreSQL)
 ├── 11 Orchestrated Workflows
       │
-      ├── Google Sheets API (Live Operational DB)
+      ├── Google Sheets API (data source)
       └── Google Gemini AI (Narratives, Root Cause, SLA Risk)
 ```
 
@@ -38,16 +38,16 @@ The core PO automation orchestrates data ingestion from Google Sheets, the 6-cri
 ![n8n Workflow Canvas](docs/screenshots/n8n_workflow_canvas.png)
 
 ### Key Orchestrated Pipeline Stages:
-1. **Daily Cron Trigger & Sheets Ingestion**: Fires on an 08:00 AM daily schedule (or webhook) and pulls 19 operational columns from the Google Sheets database.
+1. **Daily Cron Trigger & Sheets Ingestion**: Fires on an 08:00 AM daily schedule (or webhook) and reads the PO tracker from Google Sheets.
 2. **6-Criteria Operational Scoring Engine**: Evaluates each PO against 6 standardized operational benchmarks:
-   - 📅 **Overdue Delivery Date**: `Expected_Date < Current_Date`
+   - 📅 **Overdue Delivery Date**: `Expected_Date < as-of date`
    - 📦 **Pending ASN**: `ASN_Status == 'Pending'`
    - ⏱️ **Critical Inventory Runway**: `Inventory_Days < 2.0 days`
    - 📉 **Historical OTD Shortfall**: `Supplier_OTD < 85.0%`
    - 📊 **Fill Rate Shortfall**: `Fill_Rate < 90.0%`
    - ⚠️ **High Material Criticality**: `Material_Criticality == 'High'`
 3. **Decision Branching (IF Node)**: Bypasses compliant suppliers (score 0–1) to auto-pass audit logging, while routing at-risk orders (score 4+ or critical runway + ASN) to the remediation flow.
-4. **AI & Dynamic Email Escalation**: Auto-drafts targeted escalation emails citing specific runway deficits and unfulfilled quantities, dispatches via Gmail, and records immutable audit logs in `Execution_Log`.
+4. **AI & Dynamic Email Escalation**: Auto-drafts targeted escalation emails citing specific runway deficits and unfulfilled quantities, sends via Gmail after a person approves, and records each step in the `Execution_Log` audit log.
 
 ---
 
@@ -56,6 +56,7 @@ The core PO automation orchestrates data ingestion from Google Sheets, the 6-cri
 ```
 ├── public/                 # Static web application files (Render publish directory)
 │   ├── index.html          # Control Tower Hub
+│   ├── data/sample.js      # All sample rows and the one "as of" date
 │   ├── config.js           # Environment-aware n8n endpoint configuration
 │   ├── digest.html         # Executive daily operations briefing
 │   ├── escalation.html     # PO tracking & automated tier escalation
@@ -65,7 +66,7 @@ The core PO automation orchestrates data ingestion from Google Sheets, the 6-cri
 │   ├── contracts.html      # Contract lifecycle & 30-day expiry radar
 │   ├── spend.html          # Budget variance & category breakdown
 │   └── fulfillment.html    # Order funnel pipeline & OTIF metrics
-├── workflows/              # 11 production-ready n8n workflow exports
+├── workflows/              # 11 n8n workflow exports
 │   ├── Contracts_Workflow.json
 │   ├── Digest_Workflow.json
 │   ├── Freight_Workflow.json
@@ -103,4 +104,4 @@ The core PO automation orchestrates data ingestion from Google Sheets, the 6-cri
 ## 👨‍💻 Author
 **Anshul Silhare**  
 Supply Chain AI Engineering & Automation  
-[GitHub](https://github.com/AnshulSilhare) • [LinkedIn](https://www.linkedin.com/in/anshulsilhare)
+[GitHub](https://github.com/AnshulSilhare) • [LinkedIn](https://www.linkedin.com/in/anshul-silhare)
