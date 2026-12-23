@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- Checks that every card shows the number its own rows give.
+     Run from the repo folder:  python -m http.server 8000
+     Then open:                 http://localhost:8000/tests/cards.test.html
+     The expected numbers are worked out here from data/sample.js, without js/metrics.js,
+     so a mistake in metrics.js makes a test fail. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Card tests</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; }
+  table { border-collapse: collapse; margin-top: 12px; }
+  td, th { border: 1px solid #ccc; padding: 4px 10px; text-align: left; }
+  .fail { background: #ffd9d9; }
+  iframe { position: absolute; left: -5000px; width: 1300px; height: 900px; }
+</style>
+</head>
+<body>
+<h1 id="result">Running…</h1>
+<table><thead><tr><th>Page</th><th>Card</th><th>From the rows</th><th>On the page</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table>
+<script src="../public/data/sample.js"></script>
+<script>
+const S = CT_SAMPLE, today = Date.parse(S.AS_OF);
+const days = (d) => (Date.parse(d) - today) / 864e5;
+const add = (list, f) => list.reduce((t, x) => t + f(x), 0);
+const r1 = (n) => Math.round(n * 10) / 10;
+const count = (list, f) => list.filter(f).length;
+
+// Purchase orders: the 6 criteria
+const pos = S.escalation.tracker.map((p) => {
+  const lowStock = p.Inventory_Days < 2, noAsn = p.ASN_Status === 'Pending', late = days(p.Expected_Date) < 0 && p.Delivered_Qty < p.Qty;
+  const score = [late, noAsn, lowStock, p.Supplier_OTD < 85, p.Delivered_Qty / p.Qty < 0.9, p.Material_Criticality === 'High'].filter(Boolean).length;
+  return { ...p, late, lowStock, escalate: score >= 4 || (lowStock && noAsn) };
+});
+const escalated = pos.filter((p) => p.escalate);
+const stake = add(escalated, (p) => (p.Qty - p.Delivered_Qty) * S.escalation.unitCosts[p.SKU]);
+
+const ship = S.freight.shipments, delivered = ship.filter((s) => s.status === 'DELIVERED');
+const inTransit = count(ship, (s) => s.status === 'IN_TRANSIT'), delayed = count(ship, (s) => s.status === 'DELAYED');
+
+const inc = S.quality.incidents, openCases = count(inc, (i) => i.status === 'OPEN' || i.status === 'INVESTIGATING');
+const index = r1(100 - (add(inc, (i) => i.qtyRej) / add(inc, (i) => i.qtyRcv)) * 100);
+const rejectRate = (name) => { const own = inc.filter((i) => i.supplier === name); return add(own, (i) => i.qtyRej) / add(own, (i) => i.qtyRcv); };
+const flagged = count([...new Set(inc.map((i) => i.supplier))], (n) => rejectRate(n) > 0.05);
+
+const sup = S.scorecard.suppliers;
+const score = (s) => s.otif * 0.3 + s.quality * 0.3 + (100 - Math.abs(s.costVar)) * 0.2 + (100 - s.lead * 5) * 0.2;
+
+const con = S.contracts.rows, expiring = count(con, (c) => days(c.end) >= 0 && days(c.end) <= 30);
+
+const spent = add(S.spend.months, (m) => m.actual), budget = add(S.spend.months, (m) => m.budget);
+const cats = Object.entries(S.spend.categories).map(([name, v]) => [name, add(v, (x) => x)]).sort((a, b) => b[1] - a[1]);
+const share = r1((cats[0][1] / add(cats, (c) => c[1])) * 100);
+
+const [placed, , shipped, arrived, perfect] = S.fulfillment.pipeline.map((p) => p.value);
+const done = S.fulfillment.orders.filter((o) => o.status === 'DELIVERED');
+
+// Page: [selector of the cards in order, [card name, expected text] ...]
+const PAGES = {
+  escalation: ['#kpi-container .tnum', ['Active POs', pos.length], ['Critical runway', count(pos, (p) => p.lowStock)], null, null, ['Value at stake', `₹${(stake / 1e5).toFixed(2)}L`]],
+  digest: ['[id^=kpi-]', ['Active POs', pos.length], ['Overdue POs', count(pos, (p) => p.late)], ['In transit', inTransit], ['Delayed', delayed], ['Open quality cases', openCases], ['Contracts expiring', expiring]],
+  freight: ['.kpi-value', ['Shipments', ship.length], ['In transit', inTransit], ['Delayed', delayed], ['On time', `${r1((count(delivered, (s) => s.deliveredOn <= s.eta) / delivered.length) * 100)}%`]],
+  quality: ['.kpi-value', ['Incidents', inc.length], ['Open cases', openCases], ['Quality index', `${index}%`], ['Suppliers flagged', flagged]],
+  scorecard: ['.kpi-value', ['Suppliers', sup.length], ['Average OTIF', `${r1(add(sup, (s) => s.otif) / sup.length)}%`], ['Average quality', `${r1(add(sup, (s) => s.quality) / sup.length)}%`], ['At risk', count(sup, (s) => score(s) < 70)]],
+  contracts: ['.kpi-value', ['Contracts', con.length], ['Expiring in 30 days', expiring], ['Active', `${count(con, (c) => days(c.start) <= 0 && days(c.end) >= 0)} of ${con.length}`], ['Average value', `₹${(add(con, (c) => c.valueLakhs) / con.length).toFixed(1)}L`]],
+  spend: ['.kpi-value', ['Total spend', `₹${(spent / 100).toFixed(2)} Cr`], ['Budget used', `${r1((spent / budget) * 100)}%`], ['Top category', `${cats[0][0]} (${share}%)`], ['Over budget', `₹${(spent - budget).toFixed(1)}L`]],
+  fulfillment: ['.kpi-value', ['Orders', placed], ['Perfect order rate', `${r1((perfect / arrived) * 100)}%`], ['Cycle time', `${(add(done, (o) => o.days) / done.length).toFixed(1)} days`], ['Not yet shipped', placed - shipped]],
+};
+const RUN = { escalation: 'trigger-auto-btn', contracts: 'runBtn', spend: 'run-automation-btn' };
+
+let failed = 0, total = 0;
+function check(page, card, want, got) {
+  const ok = String(want) === String(got);
+  total++; if (!ok) failed++;
+  const tr = document.getElementById('rows').insertRow();
+  tr.className = ok ? '' : 'fail';
+  [page, card, want, got, ok ? 'pass' : 'FAIL'].forEach((v) => { tr.insertCell().textContent = v; });
+}
+
+async function test(page, [selector, ...cards]) {
+  const frame = document.createElement('iframe');
+  frame.src = `../public/${page}.html`;
+  document.body.appendChild(frame);
+  await new Promise((r) => { frame.onload = r; });
+  // Read straight after load: sample numbers must be there without waiting for the backend
+  const doc = frame.contentDocument, shown = [...doc.querySelectorAll(selector)].map((e) => e.textContent.trim());
+  cards.forEach((c, i) => { if (c) check(page, c[0], c[1], shown[i]); });
+  check(page, 'Sample banner', 'shown', doc.getElementById('ct-demo-banner') ? 'shown' : 'missing');
+
+  // On sample data the Run button must not send anything
+  let posts = 0;
+  const real = frame.contentWindow.fetch;
+  frame.contentWindow.fetch = (url, opt) => { if (opt?.method === 'POST') posts++; return real(url, opt); };
+  doc.getElementById(RUN[page] || 'btn-run').click();
+  const box = doc.getElementById('ct-toasts') || doc.getElementById('toast-container');
+  check(page, 'Run button', '0 requests, says nothing was run', `${posts} requests, ${/nothing was run/i.test(box.innerText) ? 'says nothing was run' : box.innerText}`);
+  frame.remove();
+}
+
+(async () => {
+  for (const page in PAGES) {
+    try { await test(page, PAGES[page]); } catch (e) { check(page, 'Page opens', 'no error', String(e)); }
+  }
+  document.getElementById('result').textContent = failed ? `${failed} of ${total} checks FAILED` : `All ${total} checks passed`;
+})();
+</script>
+</body>
+</html>

@@ -232,6 +232,7 @@
     </div>
     <div style="display:flex;align-items:center;gap:10px;">
       <span id="sync-timer" class="tnum" style="font-size:12px;color:var(--muted);min-width:120px;text-align:right;"></span>
+      <button onclick="toggleTheme()" id="theme-btn" aria-label="Switch between light and dark" title="Switch between light and dark" style="background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;align-items:center;"><i data-lucide="sun-moon" style="width:16px;height:16px;"></i></button>
             <button onclick="openWorkflowModal()" style="background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s;" onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="this.style.borderColor='var(--line)'">
         <i data-lucide="git-branch" style="width:14px;height:14px;color:var(--accent);"></i> Workflow Architecture
       </button>
@@ -456,8 +457,14 @@
   
 
   function loadTheme() {
-    const saved = localStorage.getItem('sc-theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', saved);
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'dark');
+  }
+
+  function toggleTheme() {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('sc-theme', next);
+    loadTheme();
+    renderActivityPanel();   // the charts take their colours from the theme
   }
 
   // ════════════════════════════ COLLAPSIBLE SECTIONS ════════════════════════════
@@ -473,6 +480,10 @@
 
   // ════════════════════════════ TRIGGER AUTOMATION ════════════════════════════
   async function triggerAutomation() {
+    if (!isLiveData) {
+      showToast('Nothing was run','This page shows sample data.','warn');
+      return;
+    }
     const btn = $('trigger-auto-btn');
     const original = btn.innerHTML;
     btn.innerHTML = '<span class="spinner"></span> Running…';
@@ -492,7 +503,7 @@
         showToast('Warning','Webhook responded with an error.','warn');
       }
     } catch(e) {
-      showToast('Nothing was run','The backend is offline. This page shows sample data.','warn');
+      showToast('Nothing was run','The backend did not answer.','warn');
     } finally {
       setTimeout(()=>{
         btn.innerHTML = original; btn.disabled = false;
@@ -505,10 +516,33 @@
   // ════════════════════════════ INIT & FETCH ════════════════════════════
   async function init() {
     loadTheme();
+    setupEventListeners();
+    showSample('Checking for live data');   // sample rows at once, so the page is never blank
     await fetchData();
     startSyncTimer();
-    setupEventListeners();
     lucide.createIcons();
+  }
+
+  function showSample(status) {
+    isLiveData = false;
+    asOf = SAMPLE.AS_OF;
+    // Load the sample once, so a demo approval is not half undone by the next sync
+    if (!sampleLoaded) {
+      sampleLoaded = true;
+      poData = clone(SAMPLE.escalation.tracker);
+      auditLog = clone(SAMPLE.escalation.audit_log);
+      poData.forEach(po => CT.evaluatePO(po, asOf));
+      lastAuditLogLength = 0;
+      window.ctShowDemoBanner();
+      parseMD(SAMPLE.escalation.risk_brief.Brief_Content, SAMPLE.escalation.risk_brief.Supplier_Name);
+      renderAll();
+    }
+    updateProvenance(status);
+  }
+
+  function renderAll() {
+    renderDashboard();
+    if (Array.isArray(auditLog)) { renderActivityPanel(); checkForNewEscalations(); }
   }
 
   async function fetchData() {
@@ -523,12 +557,13 @@
         const rawJson = await apiRes.json();
         const json = (Array.isArray(rawJson) && rawJson[0] && rawJson[0].json) ? rawJson[0].json : rawJson;
 
-        if (json && Array.isArray(json.tracker)) {
+        if (json && Array.isArray(json.tracker) && json.tracker.length) {
           poData = json.tracker;
           auditLog = json.audit_log || null;
           asOf = json.as_of || SAMPLE.AS_OF;   // the Google Sheet holds the same dated sample rows
           lastSynced = json.last_synced || new Date().toLocaleString();
           isLiveData = true;
+          if (sampleLoaded) lastAuditLogLength = 0;   // do not announce live rows as new
           sampleLoaded = false;
           poData.forEach(po => CT.evaluatePO(po, asOf));
           if (json.risk_brief) {
@@ -538,21 +573,12 @@
         } else { throw new Error("Invalid 'tracker' in API payload"); }
       } catch(e) {
         console.warn('Backend not available, showing sample data:', e);
-        isLiveData = false;
-        asOf = SAMPLE.AS_OF;
-        // Load the sample once, so a demo approval is not half undone by the next sync
-        if (!sampleLoaded) {
-          sampleLoaded = true;
-          poData = clone(SAMPLE.escalation.tracker);
-          auditLog = clone(SAMPLE.escalation.audit_log);
-          showToast('Sample data', `Backend is offline. Showing ${poData.length} sample POs.`, 'warn');
-        }
-        poData.forEach(po => CT.evaluatePO(po, asOf));
-        parseMD(SAMPLE.escalation.risk_brief.Brief_Content, SAMPLE.escalation.risk_brief.Supplier_Name);
+        showSample('n8n offline');
+        return;
       }
-      updateProvenance();
-      renderDashboard();
-      if (auditLog && Array.isArray(auditLog)) { renderActivityPanel(); checkForNewEscalations(); }
+      window.ctHideDemoBanner();
+      updateProvenance('n8n live');
+      renderAll();
     } catch(e) {
       console.error(e);
       $('kpi-container').innerHTML = `<div class="glass-card" style="grid-column:1/-1;padding:20px;color:var(--critical);">Initialization error: ${esc(e.message)}</div>`;
@@ -907,20 +933,19 @@
   }
 
   // ════════════════════════════ PROVENANCE ════════════════════════════
-  function updateProvenance() {
+  function updateProvenance(status) {
     const badge=$('mode-badge');
     badge.textContent=isLiveData?'Live':'Sample data';
     badge.style.color=isLiveData?'var(--ok)':'var(--warn)';
     badge.style.background=isLiveData?'var(--ok-soft)':'var(--warn-soft)';
     const p=$('provenance-text'), s=$('n8n-status'), d=$('conn-dot'), strip=$('conn-strip');
+    s.textContent=status;
     if (isLiveData) {
       p.textContent=`Data from n8n and Google Sheets (synced ${lastSynced})`;
-      s.textContent='n8n live';
       d.className='status-dot live';
       strip.style.background='var(--ok)';
     } else {
       p.textContent=`Sample data as of ${asOf}`;
-      s.textContent='n8n offline';
       d.className='status-dot offline';
       strip.style.background='var(--critical)';
     }

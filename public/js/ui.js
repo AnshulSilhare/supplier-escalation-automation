@@ -29,32 +29,49 @@ window.CT = window.CT || {};
     setTimeout(() => t.remove(), 5000);
   };
 
-  // Gets live data only if it has the rows this page needs. Otherwise shows the banner and returns null.
-  CT.load = async function (endpoint, isUsable) {
+  // Shows sample data at once, then replaces it if the backend sends the rows this page needs.
+  // show(live) draws the page: live is the reply, or null for sample data. Resolves to true when live.
+  let mode = '';   // '' = nothing drawn yet, then 'sample' or 'live'
+  function showSample(show) {
+    if (mode === 'sample') return;
+    mode = 'sample';
+    window.ctShowDemoBanner();
+    show(null);
+  }
+  CT.load = async function (endpoint, isUsable, show) {
+    if (!mode) showSample(show);
+    let data;
     try {
       const res = await fetch(getWebhookUrl(`webhook/${endpoint}`));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const raw = await res.json();
-      const data = Array.isArray(raw) && raw.length === 1 ? (raw[0].json || raw[0]) : raw;
+      data = Array.isArray(raw) && raw.length === 1 ? (raw[0].json || raw[0]) : raw;
       if (!isUsable(data)) throw new Error('reply does not have the rows this page needs');
-      return data;
     } catch (e) {
       console.warn(`${endpoint}: showing sample data (${e.message})`);
-      window.ctShowDemoBanner();
-      return null;
+      showSample(show);
+      return false;
     }
+    mode = 'live';
+    window.ctHideDemoBanner();
+    show(data);
+    return true;
   };
 
-  // Run button: says plainly whether anything was started
+  // Run button. On sample data it does not contact the backend at all.
   CT.run = async function (btn, endpoint, after) {
+    if (mode !== 'live') {
+      CT.toast('Nothing was run. This page shows sample data.', 'warn');
+      return;
+    }
     btn.disabled = true;
     try {
       const res = await fetch(getWebhookUrl(`webhook/${endpoint}`), { method: 'POST' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       CT.toast('Workflow started. Refreshing the data.', 'ok');
-      if (after) setTimeout(after, 2000);
+      setTimeout(after, 2000);
     } catch (e) {
-      CT.toast('Backend offline: nothing was run. This page shows sample data.', 'warn');
+      CT.toast('The backend did not accept the request. Nothing was run.', 'warn');
     } finally {
       btn.disabled = false;
     }

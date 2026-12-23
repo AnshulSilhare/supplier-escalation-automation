@@ -309,8 +309,9 @@
 
     let charts = [];
 
-    async function loadData() {
-        const live = await CT.load('spend-data', (d) => d.months?.length && d.categories && d.suppliers);
+    const loadData = () => CT.load('spend-data', (d) => d.months?.length && d.categories && d.suppliers, show);
+
+    function show(live) {
         const m = CT.spend(live || SAMPLE.spend);
         CT.showSource(!!live, live?.as_of || SAMPLE.AS_OF);
         const over = m.variance > 0;

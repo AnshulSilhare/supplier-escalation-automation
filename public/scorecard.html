@@ -375,8 +375,9 @@
 
     let chart = null;
 
-    async function loadData() {
-        const live = await CT.load('scorecard-data', (d) => d.suppliers?.[0]?.name && d.suppliers[0].otif !== undefined);
+    const loadData = () => CT.load('scorecard-data', (d) => d.suppliers?.[0]?.name && d.suppliers[0].otif !== undefined, show);
+
+    function show(live) {
         const m = CT.scorecard((live || SAMPLE.scorecard).suppliers);
         CT.showSource(!!live, live?.as_of || SAMPLE.AS_OF);
         renderCards(m); renderTable(m.rows); renderChart(m.rows.slice(0, 5));

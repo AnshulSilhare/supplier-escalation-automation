@@ -21,11 +21,11 @@ window.CT_SAMPLE = {
     // Approval_State: PENDING = waiting for a person, APPROVED = email approved, '' = no escalation
     tracker: [
       {
-        PO_Number: '45001242', Supplier_Name: 'Shakti Steel Corp', Supplier_Email: 'supplier01@example.com',
+        PO_Number: '45001242', Supplier_Name: 'Tarnika Steel Works', Supplier_Email: 'supplier01@example.com',
         SKU: 'Cold-Rolled-Coil-1.2mm', Qty: 65, Delivered_Qty: 0, Expected_Date: '2026-09-19',
         ASN_Status: 'Pending', Last_Shipment_Update: '2026-09-10', Supplier_OTD: 72, Inventory_Days: 0.8,
         Material_Criticality: 'High', Last_Action: 'Pending Human Approval', Approval_State: 'PENDING',
-        supplier_email_body: 'Dear Shakti Steel Corp Team,\n\nPurchase Order 45001242 for Cold-Rolled-Coil-1.2mm (65 units) was due on 2026-09-19. Nothing has been delivered and the ASN is still pending. Our stock is down to 0.8 days.\n\nWithout a delivery in the next 24 hours our press line is at risk of stopping. Please confirm the dispatch time and vehicle details today.\n\nRegards,\nProcurement Operations'
+        supplier_email_body: 'Dear Tarnika Steel Works Team,\n\nPurchase Order 45001242 for Cold-Rolled-Coil-1.2mm (65 units) was due on 2026-09-19. Nothing has been delivered and the ASN is still pending. Our stock is down to 0.8 days.\n\nWithout a delivery in the next 24 hours our press line is at risk of stopping. Please confirm the dispatch time and vehicle details today.\n\nRegards,\nProcurement Operations'
       },
       {
         PO_Number: '45001236', Supplier_Name: 'Vindhya Bearings', Supplier_Email: 'supplier02@example.com',
@@ -79,7 +79,7 @@ window.CT_SAMPLE = {
         Material_Criticality: 'Medium', Last_Action: 'No Action Required', Approval_State: '', supplier_email_body: ''
       },
       {
-        PO_Number: '45001243', Supplier_Name: 'Shakti Steel Corp', Supplier_Email: 'supplier01@example.com',
+        PO_Number: '45001243', Supplier_Name: 'Tarnika Steel Works', Supplier_Email: 'supplier01@example.com',
         SKU: 'Hot-Rolled-Sheet-3mm', Qty: 120, Delivered_Qty: 118, Expected_Date: '2026-10-01',
         ASN_Status: 'In-Transit', Last_Shipment_Update: '2026-09-21', Supplier_OTD: 88, Inventory_Days: 7.2,
         Material_Criticality: 'Low', Last_Action: 'No Action Required', Approval_State: '', supplier_email_body: ''
@@ -93,19 +93,19 @@ window.CT_SAMPLE = {
       { Timestamp: '2026-09-27T08:00:00+05:30', PO_Number: '45001239', Supplier_Name: 'Satpura Forgings', Risk_Level: 'NORMAL', Action_Taken: 'No Action Required', Approval_Status: 'Auto-Passed' },
       { Timestamp: '2026-09-27T08:00:00+05:30', PO_Number: '45001240', Supplier_Name: 'Nilgiri Controls', Risk_Level: 'NORMAL', Action_Taken: 'No Action Required', Approval_Status: 'Auto-Passed' },
       { Timestamp: '2026-09-27T08:00:00+05:30', PO_Number: '45001241', Supplier_Name: 'Nilgiri Controls', Risk_Level: 'NORMAL', Action_Taken: 'No Action Required', Approval_Status: 'Auto-Passed' },
-      { Timestamp: '2026-09-27T08:00:00+05:30', PO_Number: '45001243', Supplier_Name: 'Shakti Steel Corp', Risk_Level: 'NORMAL', Action_Taken: 'No Action Required', Approval_Status: 'Auto-Passed' },
+      { Timestamp: '2026-09-27T08:00:00+05:30', PO_Number: '45001243', Supplier_Name: 'Tarnika Steel Works', Risk_Level: 'NORMAL', Action_Taken: 'No Action Required', Approval_Status: 'Auto-Passed' },
       { Timestamp: '2026-09-27T08:01:00+05:30', PO_Number: '45001234', Supplier_Name: 'Aravali Wiring', Risk_Level: 'ESCALATE', Action_Taken: 'Pending Human Approval', Approval_Status: 'Pending' },
       { Timestamp: '2026-09-27T08:01:00+05:30', PO_Number: '45001238', Supplier_Name: 'Satpura Forgings', Risk_Level: 'ESCALATE', Action_Taken: 'Pending Human Approval', Approval_Status: 'Pending' },
       { Timestamp: '2026-09-27T08:01:00+05:30', PO_Number: '45001236', Supplier_Name: 'Vindhya Bearings', Risk_Level: 'ESCALATE', Action_Taken: 'Pending Human Approval', Approval_Status: 'Pending' },
-      { Timestamp: '2026-09-27T08:01:00+05:30', PO_Number: '45001242', Supplier_Name: 'Shakti Steel Corp', Risk_Level: 'ESCALATE', Action_Taken: 'Pending Human Approval', Approval_Status: 'Pending' },
+      { Timestamp: '2026-09-27T08:01:00+05:30', PO_Number: '45001242', Supplier_Name: 'Tarnika Steel Works', Risk_Level: 'ESCALATE', Action_Taken: 'Pending Human Approval', Approval_Status: 'Pending' },
       { Timestamp: '2026-09-27T09:10:00+05:30', PO_Number: '45001238', Supplier_Name: 'Satpura Forgings', Risk_Level: 'ESCALATE', Action_Taken: 'Supplier Email Sent', Approval_Status: 'Approved' },
       { Timestamp: '2026-09-27T09:15:00+05:30', PO_Number: '45001234', Supplier_Name: 'Aravali Wiring', Risk_Level: 'ESCALATE', Action_Taken: 'Supplier Email Sent', Approval_Status: 'Approved' }
     ],
 
     risk_brief: {
-      Supplier_Name: 'Shakti Steel Corp',
+      Supplier_Name: 'Tarnika Steel Works',
       Brief_Content: `### Verified Facts
-- Supplier: Shakti Steel Corp (PO 45001242)
+- Supplier: Tarnika Steel Works (PO 45001242)
 - Material: Cold-Rolled-Coil-1.2mm, 0 of 65 units delivered (0.0% fill rate)
 - Stock left: 0.8 days (threshold: 2.0 days)
 - Expected delivery date: 2026-09-19 (8 days overdue on 2026-09-27), ASN pending
@@ -173,45 +173,45 @@ window.CT_SAMPLE = {
 
   quality: {
     incidents: [
-      { id: "QA-001", date: '2026-09-05', supplier: "Shakti Steel Corp", sku: "SKU012", qtyRcv: 200, qtyRej: 20, type: "Dimensional", severity: "HIGH", status: "OPEN", ai: "High reject rate of 10% on SKU012 indicates systematic machining tolerance drift. Recommend supplier audit and process capability study (Cpk analysis)." },
-      { id: "QA-002", date: '2026-09-12', supplier: "Bharat Chemicals", sku: "SKU001", qtyRcv: 500, qtyRej: 5, type: "Packaging", severity: "LOW", status: "CLOSED", ai: "Minor cosmetic denting on outer cartons. No product impact. Root cause: transit handling." },
+      { id: "QA-001", date: '2026-09-05', supplier: "Tarnika Steel Works", sku: "SKU012", qtyRcv: 200, qtyRej: 20, type: "Dimensional", severity: "HIGH", status: "OPEN", ai: "High reject rate of 10% on SKU012 indicates systematic machining tolerance drift. Recommend supplier audit and process capability study (Cpk analysis)." },
+      { id: "QA-002", date: '2026-09-12', supplier: "Velmora Chemicals", sku: "SKU001", qtyRcv: 500, qtyRej: 5, type: "Packaging", severity: "LOW", status: "CLOSED", ai: "Minor cosmetic denting on outer cartons. No product impact. Root cause: transit handling." },
       { id: "QA-003", date: '2026-09-15', supplier: "Gujarat Oils Ltd", sku: "SKU009", qtyRcv: 300, qtyRej: 12, type: "Contamination", severity: "MEDIUM", status: "INVESTIGATING", ai: "Contamination particles detected in 4% of batch. Possible cross-contamination during filling. Awaiting lab results." },
       { id: "QA-004", date: '2026-09-18', supplier: "Palash Valley Foods", sku: "SKU007", qtyRcv: 400, qtyRej: 8, type: "Labeling", severity: "LOW", status: "CLOSED", ai: "Incorrect MRP printed on 8 units. Isolated batch error. Corrective: label verification checkpoint added." },
-      { id: "QA-005", date: '2026-09-20', supplier: "Shakti Steel Corp", sku: "SKU012", qtyRcv: 150, qtyRej: 12, type: "Dimensional", severity: "HIGH", status: "OPEN", ai: "Repeat dimensional defect from same supplier. Confirms systematic issue. Escalation to supplier quality team initiated." },
-      { id: "QA-006", date: '2026-09-22', supplier: "Rajput Polymers", sku: "SKU005", qtyRcv: 600, qtyRej: 3, type: "Functional", severity: "LOW", status: "CLOSED", ai: "3 units failed seal integrity test. Within acceptable AQL limits (AQL=1.0). No action required." },
-      { id: "QA-007", date: '2026-09-23', supplier: "Bharat Chemicals", sku: "SKU003", qtyRcv: 250, qtyRej: 4, type: "Packaging", severity: "LOW", status: "CLOSED", ai: "Outer shrink wrap loose on 4 cartons. Transit damage during monsoon. Recommended: moisture-resistant packaging." },
+      { id: "QA-005", date: '2026-09-20', supplier: "Tarnika Steel Works", sku: "SKU012", qtyRcv: 150, qtyRej: 12, type: "Dimensional", severity: "HIGH", status: "OPEN", ai: "Repeat dimensional defect from same supplier. Confirms systematic issue. Escalation to supplier quality team initiated." },
+      { id: "QA-006", date: '2026-09-22', supplier: "Ishtaran Polymers", sku: "SKU005", qtyRcv: 600, qtyRej: 3, type: "Functional", severity: "LOW", status: "CLOSED", ai: "3 units failed seal integrity test. Within acceptable AQL limits (AQL=1.0). No action required." },
+      { id: "QA-007", date: '2026-09-23', supplier: "Velmora Chemicals", sku: "SKU003", qtyRcv: 250, qtyRej: 4, type: "Packaging", severity: "LOW", status: "CLOSED", ai: "Outer shrink wrap loose on 4 cartons. Transit damage during monsoon. Recommended: moisture-resistant packaging." },
       { id: "QA-008", date: '2026-09-24', supplier: "Gujarat Oils Ltd", sku: "SKU009", qtyRcv: 200, qtyRej: 3, type: "Labeling", severity: "LOW", status: "CLOSED", ai: "Expiry date font size non-compliant on 3 units. Supplier notified, corrected in next batch." },
-      { id: "QA-009", date: '2026-09-24', supplier: "Shakti Steel Corp", sku: "SKU015", qtyRcv: 100, qtyRej: 5, type: "Dimensional", severity: "HIGH", status: "INVESTIGATING", ai: "Third dimensional defect incident. Defect rate trending upward. SCAR recommended." },
+      { id: "QA-009", date: '2026-09-24', supplier: "Tarnika Steel Works", sku: "SKU015", qtyRcv: 100, qtyRej: 5, type: "Dimensional", severity: "HIGH", status: "INVESTIGATING", ai: "Third dimensional defect incident. Defect rate trending upward. SCAR recommended." },
       { id: "QA-010", date: '2026-09-25', supplier: "Palash Valley Foods", sku: "SKU017", qtyRcv: 350, qtyRej: 4, type: "Contamination", severity: "MEDIUM", status: "INVESTIGATING", ai: "Minor foreign particle in 4 units of mango pulp batch. Sent for lab testing." },
-      { id: "QA-011", date: '2026-09-26', supplier: "Indus Spice Traders", sku: "SKU011", qtyRcv: 180, qtyRej: 6, type: "Functional", severity: "MEDIUM", status: "OPEN", ai: "6 units failed weight tolerance check (±2%). Indicates inconsistent portioning at source." },
+      { id: "QA-011", date: '2026-09-26', supplier: "Meruvan Spice Traders", sku: "SKU011", qtyRcv: 180, qtyRej: 6, type: "Functional", severity: "MEDIUM", status: "OPEN", ai: "6 units failed weight tolerance check (±2%). Indicates inconsistent portioning at source." },
       { id: "QA-012", date: '2026-09-26', supplier: "Tamil Packaging Co", sku: "SKU001", qtyRcv: 400, qtyRej: 3, type: "Packaging", severity: "LOW", status: "CLOSED", ai: "3 cartons had printing smudges. Cosmetic only. Root cause: press roller maintenance overdue." }
     ]
   },
 
   scorecard: {
     suppliers: [
-      { name: "Bharat Chemicals", otif: 85.2, quality: 92.0, costVar: -1.2, lead: 5.8, commentary: "Strong performer. Consistent delivery and quality." },
-      { name: "Shakti Steel Corp", otif: 62.0, quality: 71.3, costVar: 8.5, lead: 9.2, commentary: "Significant quality issues. 3 incidents this month." },
-      { name: "Rajput Polymers", otif: 91.4, quality: 95.1, costVar: -0.3, lead: 4.5, commentary: "Top-tier supplier. Very low reject rate." },
+      { name: "Velmora Chemicals", otif: 85.2, quality: 92.0, costVar: -1.2, lead: 5.8, commentary: "Strong performer. Consistent delivery and quality." },
+      { name: "Tarnika Steel Works", otif: 62.0, quality: 71.3, costVar: 8.5, lead: 9.2, commentary: "Significant quality issues. 3 incidents this month." },
+      { name: "Ishtaran Polymers", otif: 91.4, quality: 95.1, costVar: -0.3, lead: 4.5, commentary: "Top-tier supplier. Very low reject rate." },
       { name: "Gujarat Oils Ltd", otif: 78.0, quality: 85.5, costVar: 2.1, lead: 7.1, commentary: "Adequate performance but lead time is above 7 days." },
       { name: "Palash Valley Foods", otif: 88.3, quality: 90.2, costVar: 0.8, lead: 5.2, commentary: "Reliable food staples supplier. Minor cost increase." },
       { name: "Tamil Packaging Co", otif: 75.0, quality: 82.0, costVar: 3.4, lead: 6.8, commentary: "Packaging quality is inconsistent in the monsoon." },
-      { name: "Indus Spice Traders", otif: 68.5, quality: 78.0, costVar: 5.2, lead: 8.5, commentary: "Frequent short-deliveries. Needs supplier development." },
-      { name: "NorthStar Logistics", otif: 79.0, quality: 88.0, costVar: 1.0, lead: 6.0, commentary: "Good quality but OTIF affected by transit delays." }
+      { name: "Meruvan Spice Traders", otif: 68.5, quality: 78.0, costVar: 5.2, lead: 8.5, commentary: "Frequent short-deliveries. Needs supplier development." },
+      { name: "Quillora Logistics", otif: 79.0, quality: 88.0, costVar: 1.0, lead: 6.0, commentary: "Good quality but OTIF affected by transit delays." }
     ]
   },
 
   contracts: {
     rows: [
-      { id: "CNT-001", supplier: "Bharat Chemicals", type: "Annual Supply Agreement", start: "2026-01-01", end: "2026-12-31", valueLakhs: 45.2, terms: "Net 30", sla: "95%" },
-      { id: "CNT-002", supplier: "Shakti Steel Corp", type: "Annual Supply Agreement", start: "2026-04-01", end: "2027-03-31", valueLakhs: 32.0, terms: "Net 45", sla: "90%" },
-      { id: "CNT-003", supplier: "Rajput Polymers", type: "Annual Supply Agreement", start: "2026-07-01", end: "2027-06-30", valueLakhs: 12.5, terms: "Net 30", sla: "95%" },
+      { id: "CNT-001", supplier: "Velmora Chemicals", type: "Annual Supply Agreement", start: "2026-01-01", end: "2026-12-31", valueLakhs: 45.2, terms: "Net 30", sla: "95%" },
+      { id: "CNT-002", supplier: "Tarnika Steel Works", type: "Annual Supply Agreement", start: "2026-04-01", end: "2027-03-31", valueLakhs: 32.0, terms: "Net 45", sla: "90%" },
+      { id: "CNT-003", supplier: "Ishtaran Polymers", type: "Annual Supply Agreement", start: "2026-07-01", end: "2027-06-30", valueLakhs: 12.5, terms: "Net 30", sla: "95%" },
       { id: "CNT-004", supplier: "Gujarat Oils Ltd", type: "Annual Supply Agreement", start: "2026-01-01", end: "2026-12-31", valueLakhs: 22.8, terms: "Net 45", sla: "92%" },
       { id: "CNT-005", supplier: "Palash Valley Foods", type: "Annual Supply Agreement", start: "2026-03-01", end: "2027-02-28", valueLakhs: 18.0, terms: "Net 30", sla: "95%" },
       { id: "CNT-006", supplier: "Tamil Packaging Co", type: "Annual Supply Agreement", start: "2026-06-01", end: "2027-05-31", valueLakhs: 8.2, terms: "Net 30", sla: "90%" },
-      { id: "CNT-007", supplier: "Indus Spice Traders", type: "Annual Supply Agreement", start: "2026-01-01", end: "2026-10-31", valueLakhs: 9.6, terms: "Net 60", sla: "88%" },
-      { id: "CNT-008", supplier: "NorthStar Logistics", type: "Annual Supply Agreement", start: "2026-05-01", end: "2027-04-30", valueLakhs: 15.4, terms: "Net 30", sla: "93%" },
-      { id: "CNT-009", supplier: "Kaveri Chemicals", type: "Annual Supply Agreement", start: "2026-02-01", end: "2026-10-31", valueLakhs: 6.8, terms: "Net 30", sla: "90%" },
+      { id: "CNT-007", supplier: "Meruvan Spice Traders", type: "Annual Supply Agreement", start: "2026-01-01", end: "2026-10-31", valueLakhs: 9.6, terms: "Net 60", sla: "88%" },
+      { id: "CNT-008", supplier: "Quillora Logistics", type: "Annual Supply Agreement", start: "2026-05-01", end: "2027-04-30", valueLakhs: 15.4, terms: "Net 30", sla: "93%" },
+      { id: "CNT-009", supplier: "Ovalika Chemicals", type: "Annual Supply Agreement", start: "2026-02-01", end: "2026-10-31", valueLakhs: 6.8, terms: "Net 30", sla: "90%" },
       { id: "CNT-010", supplier: "Sagar Freight Services", type: "Annual Supply Agreement", start: "2026-08-01", end: "2027-07-31", valueLakhs: 14.2, terms: "Net 45", sla: "92%" }
     ]
   },
@@ -235,7 +235,7 @@ window.CT_SAMPLE = {
     },
     // Largest named suppliers. The page works out "Others" from the monthly total.
     suppliers: {
-      'Bharat Chemicals': 38.2, 'Shakti Steel Corp': 28.5, 'Gujarat Oils Ltd': 24.1, 'Palash Valley Foods': 19.8
+      'Velmora Chemicals': 38.2, 'Tarnika Steel Works': 28.5, 'Gujarat Oils Ltd': 24.1, 'Palash Valley Foods': 19.8
     }
   }
 };

@@ -16,6 +16,10 @@ function getWebhookUrl(endpoint) {
     return `${N8N_BASE_URL}/${clean}${sep}t=${Date.now()}`;
 }
 
+// If the icon or chart library is blocked (some office networks do this), the page still shows its numbers.
+window.lucide = window.lucide || { createIcons() {} };
+window.Chart = window.Chart || class { static defaults = {}; destroy() {} };
+
 window.N8N_BASE_URL = N8N_BASE_URL;
 window.getWebhookUrl = getWebhookUrl;
 
@@ -38,12 +42,17 @@ window.getWebhookUrl = getWebhookUrl;
             b.style.cssText = 'position:sticky;top:0;z-index:99999;background:#7c4a03;color:#fff8e1;' +
                 'padding:8px 14px;font:600 13px/1.4 system-ui,sans-serif;text-align:center;' +
                 'border-bottom:1px solid #f5b942;';
-            b.textContent = 'SAMPLE DATA: the figures on this page are sample data, not live. The n8n backend is offline or did not send usable data. Buttons such as Run and Approve do not send or start anything.';
+            b.textContent = 'SAMPLE DATA: the figures on this page are sample data, not live. Buttons such as Run and Approve do not send or start anything.';
             document.body.insertBefore(b, document.body.firstChild);
         };
         if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
     }
     window.ctShowDemoBanner = showBanner;
+    window.ctHideDemoBanner = function () {
+        window.CT_DEMO_MODE = false;
+        const b = document.getElementById('ct-demo-banner');
+        if (b) b.remove();
+    };
 
     window.fetch = function (input, init) {
         const url = typeof input === 'string' ? input : (input && input.url) || '';

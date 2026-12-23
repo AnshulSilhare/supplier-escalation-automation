@@ -1,111 +1,120 @@
-# 🌐 Supply Chain AI Control Tower
+# Supply Chain Control Tower
 
-> **Supply chain control tower with 8 dashboards and 11 n8n workflows, Google Sheets as the data source, and Gemini for written summaries. The public demo uses sample data.**
+Finds purchase orders that are about to cause a stockout and drafts the supplier email, for procurement teams who want a person to approve every message.
 
-> **Demo data notice (16 Dec 2026):** The n8n backend runs on a free-tier Render service that may be asleep or offline. When a dashboard cannot reach it, the page shows embedded sample data under a visible **"SAMPLE DATA"** banner, and Run/Approve buttons report that nothing was executed. The scheduled `daily-po-run` GitHub Action is disabled until the backend is redeployed (it can still be run manually).
+**[Open the demo](https://supplier-escalation-automation.onrender.com)**
 
----
+> **The public demo uses sample data.** Every supplier, order and number in it is invented, and its buttons do not send or start anything. The automation is built in n8n. The workflow files are in this repo, but a full recorded run of the current version is not available yet.
 
-## 🏗️ Architecture
+![Escalation console with sample data](docs/screenshots/escalation.png)
 
-```
-Frontend (Render Static Site)
-├── Control Tower Navigation Hub (index.html)
-├── Daily Operations Brief (digest.html)
-├── Escalation Console (escalation.html)
-├── Supplier Scorecard (scorecard.html)
-├── Quality Incident Tracker (quality.html)
-├── Freight & Shipment Tracker (freight.html)
-├── Contract & SLA Manager (contracts.html)
-├── Procurement Spend Tracker (spend.html)
-└── Customer Order Fulfillment (fulfillment.html)
-      │
-      ▼ (REST Webhook Calls)
-n8n Automation Engine (Render Web Service + Supabase PostgreSQL)
-├── 11 Orchestrated Workflows
-      │
-      ├── Google Sheets API (data source)
-      └── Google Gemini AI (Narratives, Root Cause, SLA Risk)
+## The problem
+
+A buyer tracks many open orders in a spreadsheet. A late order looks the same as any other row until the stock runs out. This project scores every order each morning, puts the risky ones on top and prepares the email, so the buyer spends time on the decision.
+
+```mermaid
+flowchart TD
+    A[Google Sheet: open orders] --> B[n8n reads it daily at 08:00]
+    B --> C[Fixed rules check 6 criteria]
+    C -->|Low risk| D[Write to audit log]
+    C -->|At risk| E[AI drafts supplier email]
+    E --> F{A person decides}
+    F -->|Approve| G[Gmail sends the email]
+    F -->|Decline| H[Nothing is sent]
+    G --> D
+    H --> D
 ```
 
----
+The rules decide the risk. The AI only writes text.
 
+## The 6 criteria
 
-## 🤖 n8n Workflow Automation Pipeline
+| Criterion | Rule | Why it matters |
+|---|---|---|
+| Overdue | Expected date has passed and the order is not complete | The supplier has already missed the date |
+| No dispatch notice | ASN status is Pending | Nothing shows that the goods have left |
+| Low stock | Less than 2.0 days of stock | Little time is left to react |
+| Weak supplier record | On-time delivery below 85% | Another delay is more likely |
+| Short delivery | Less than 90% of the quantity received | The balance is still missing |
+| Critical material | Marked High | A shortage can stop production |
 
-The core PO automation orchestrates data ingestion from Google Sheets, the 6-criteria risk scoring engine, and automated email escalation with human-in-the-loop approvals:
+Each criterion that is true adds 1 point.
 
-![n8n Workflow Canvas](docs/screenshots/n8n_workflow_canvas.png)
-*Screenshot of an earlier version. The current workflow is in `workflows/PO Automation.json`.*
+| Result | When |
+|---|---|
+| Escalate | 4 points or more, **or** low stock with no dispatch notice |
+| Follow up | 2 or 3 points |
+| Normal | 0 or 1 point |
 
-### Key Orchestrated Pipeline Stages:
-1. **Daily Cron Trigger & Sheets Ingestion**: Fires on an 08:00 AM daily schedule (or webhook) and reads the PO tracker from Google Sheets.
-2. **6-Criteria Operational Scoring Engine**: Evaluates each PO against 6 standardized operational benchmarks:
-   - 📅 **Overdue Delivery Date**: `Expected_Date < as-of date`
-   - 📦 **Pending ASN**: `ASN_Status == 'Pending'`
-   - ⏱️ **Critical Inventory Runway**: `Inventory_Days < 2.0 days`
-   - 📉 **Historical OTD Shortfall**: `Supplier_OTD < 85.0%`
-   - 📊 **Fill Rate Shortfall**: `Fill_Rate < 90.0%`
-   - ⚠️ **High Material Criticality**: `Material_Criticality == 'High'`
-3. **Decision Branching (IF Node)**: Bypasses compliant suppliers (score 0–1) to auto-pass audit logging, while routing at-risk orders (score 4+ or critical runway + ASN) to the remediation flow.
-4. **AI & Dynamic Email Escalation**: Auto-drafts targeted escalation emails citing specific runway deficits and unfulfilled quantities, sends via Gmail after a person approves, and records each step in the `Execution_Log` audit log.
+## Where a person approves, and what is logged
 
----
+- An at-risk order is marked `PENDING` with its draft email. Nothing goes to the supplier yet.
+- **Approve** sends the stored draft. **Decline** sends nothing.
+- An order can be decided once. A second click does not send a second email.
+- The audit log keeps the time, order, supplier, risk level, action and decision.
 
-## 📦 Project Structure
+## What happens when something fails
+
+| Failure | What the design does |
+|---|---|
+| AI does not answer | Uses a standard email written from the rules |
+| Google Sheets does not answer | Tries again |
+| A workflow stops | Sends an alert email |
+| Unknown order, or no supplier email | Refuses the approval and gives the reason |
+| n8n is asleep or offline | Dashboards show sample data with a banner |
+| Chart or icon library is blocked | Dashboards still show their numbers |
+
+The last two were tested in a browser. The others are in the workflow files and still need a test in a full run.
+
+## What is real, sample and not built
+
+| | |
+|---|---|
+| **Works in the demo** | 8 dashboards and a home page. Every card is calculated from the rows under it. Approve and Decline change the page only |
+| **Sample** | All companies, orders, prices and dates, and the summaries on the pages |
+| **In the repo, not yet proven end to end** | 11 n8n workflows, including the approval email and the audit log |
+| **Known gaps** | Six dashboards need their workflows to send a newer data format before they can show live data. The AI model name in the workflows also needs an update |
+| **Not built** | User login, supplier replies, ERP connection |
+
+## Screens
+
+| Daily digest | Quality |
+|---|---|
+| ![Daily digest](docs/screenshots/digest.png) | ![Quality tracker](docs/screenshots/quality.png) |
+
+| Spend | n8n canvas (earlier version) |
+|---|---|
+| ![Spend tracker](docs/screenshots/spend.png) | ![Earlier n8n canvas](docs/screenshots/n8n_workflow_canvas.png) |
+
+## How to run it
+
+**Dashboards.** You need Python 3. No install or build step.
 
 ```
-├── public/                 # Static web application files (Render publish directory)
-│   ├── index.html          # Control Tower Hub
-│   ├── data/sample.js      # All sample rows and the one "as of" date
-│   ├── js/metrics.js       # Every calculation, shared by all pages
-│   ├── js/ui.js            # Shared messages, Run button, data source label
-│   ├── css/shared.css      # Shared styles and phone layout
-│   ├── config.js           # Environment-aware n8n endpoint configuration
-│   ├── digest.html         # Executive daily operations briefing
-│   ├── escalation.html     # PO tracking & automated tier escalation
-│   ├── scorecard.html      # Supplier performance grading & radar charts
-│   ├── quality.html        # Defect tracking & AI root cause analysis
-│   ├── freight.html        # Carrier performance & delay alerts
-│   ├── contracts.html      # Contract lifecycle & 30-day expiry radar
-│   ├── spend.html          # Budget variance & category breakdown
-│   └── fulfillment.html    # Order funnel pipeline & OTIF metrics
-├── workflows/              # 11 n8n workflow exports
-│   ├── Contracts_Workflow.json
-│   ├── Digest_Workflow.json
-│   ├── Freight_Workflow.json
-│   ├── Fulfillment_Workflow.json
-│   ├── PO Automation - Approve Webhook.json
-│   ├── PO Automation - Dashboard API.json
-│   ├── PO Automation - Error Handler.json
-│   ├── PO Automation.json
-│   ├── Quality_Workflow.json
-│   ├── Scorecard_Workflow.json
-│   └── Spend_Workflow.json
-└── docs/                   # Setup guides and diagrams
+python -m http.server 8000
 ```
 
----
+- Pages: http://localhost:8000/public/index.html
+- Tests: http://localhost:8000/tests/cards.test.html (compares each card with its rows)
 
-## 🚀 Deployment Instructions
+**Automation.** You need n8n, a Google Sheet, Gmail and a Gemini API key.
 
-### 1. n8n Engine (Render Web Service)
-1. Deploy Docker image `n8nio/n8n:latest` on Render (Free tier).
-2. Connect to a free **Supabase PostgreSQL** instance (`DB_TYPE=postgresdb`).
-3. Set `N8N_ENCRYPTION_KEY`, `WEBHOOK_URL`, and timezone.
-4. Import the 11 workflow JSONs from `/workflows`.
+1. Import the files in `workflows/` into n8n.
+2. Connect your own Google, Gmail and Gemini accounts, and choose your own sheet.
+3. Replace the alert and recap email addresses with yours.
+4. Put your own test inbox in the supplier email column **before** you start anything. Approving an order sends a real email.
+5. Set your n8n address in `public/config.js`.
 
-### 2. Frontend Dashboards (Render Static Site)
-1. Link this repository to Render as a **Static Site**.
-2. Set **Publish Directory** to `public`.
-3. Set your n8n production URL in `public/config.js`.
+**Where things are**
 
-### 3. Free hosting limits
-Do not use an uptime monitor to keep n8n awake. Free Render services share 750 hours a month, and one service kept awake uses almost all of them. The public demo is a static site, so it does not sleep and does not need n8n.
+| Path | Content |
+|---|---|
+| `public/data/sample.js` | All sample rows and the one "as of" date |
+| `public/js/metrics.js` | Every calculation, shared by all pages |
+| `public/js/ui.js` | Data loading, messages and the Run button |
+| `workflows/` | 11 n8n workflow files |
+| `tests/` | Card tests |
 
----
+## Author
 
-## 👨‍💻 Author
-**Anshul Silhare**  
-Supply Chain AI Engineering & Automation  
-[GitHub](https://github.com/AnshulSilhare) • [LinkedIn](https://www.linkedin.com/in/anshul-silhare)
+**Anshul Silhare** · [GitHub](https://github.com/AnshulSilhare) · [LinkedIn](https://www.linkedin.com/in/anshul-silhare)

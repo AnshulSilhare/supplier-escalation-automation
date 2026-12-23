@@ -400,9 +400,10 @@
 
     const PARTS = ['escalation', 'freight', 'quality', 'contracts', 'spend', 'scorecard', 'fulfillment'];
 
-    async function loadData() {
-        // Live only if the reply has every module in the same shape as data/sample.js
-        const live = await CT.load('digest-data', (d) => PARTS.every((k) => d[k]));
+    // Live only if the reply has every module in the same shape as data/sample.js
+    const loadData = () => CT.load('digest-data', (d) => PARTS.every((k) => d[k]), show);
+
+    function show(live) {
         const d = live || SAMPLE, asOf = live?.as_of || SAMPLE.AS_OF;
         CT.showSource(!!live, asOf);
 
@@ -443,7 +444,6 @@
             <p>💰 <strong>Spend:</strong> ${CT.lakhs(s.actual)}, ${s.used}% of budget. ${esc(s.worst.month)} had the largest overrun (+${s.worst.varPct}%).</p>
             <p>📊 <strong>Fulfillment:</strong> ${o.total} orders, ${o.perfectRate}% perfect order rate on delivered orders, ${o.pendingDispatch} not yet shipped.</p>
             <h4>Priority actions:</h4><ol>${actions.map((a) => `<li>${a}</li>`).join('')}</ol>`);
-        return !!live;
     }
 
     async function refresh() {
