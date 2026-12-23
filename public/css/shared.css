@@ -1,0 +1,28 @@
+/* Shared by the seven module pages. Loaded after each page's own styles. */
+
+/* Data source label */
+#ct-source { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 400; color: var(--muted); white-space: nowrap; }
+#ct-source::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+#ct-source[data-live="yes"]::before { background: #10B981; }
+#ct-source[data-live="no"]::before { background: #F59E0B; }
+
+/* Messages */
+#ct-toasts { position: fixed; right: 24px; bottom: 24px; z-index: 1000; display: flex; flex-direction: column; gap: 12px; max-width: min(360px, calc(100vw - 24px)); }
+.ct-toast { background: var(--surface2); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid; border-radius: 8px; padding: 14px 16px; font-size: 0.875rem; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35); }
+
+.ct-note { margin-top: 14px; font-size: 0.8rem; color: var(--muted); }
+.kpi-sub { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Phones and small tablets */
+@media (max-width: 768px) {
+  body { padding: 12px !important; }
+  .container { padding: 0 !important; }
+  header, .header { flex-wrap: wrap; gap: 12px; }
+  .header-title, .header-left, .header-actions { flex-wrap: wrap; }
+  h1, .header-title, .title { font-size: 1.25rem !important; }
+  .chart-grid, .grid-2, .main-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .dashboard-content, .main-content { grid-template-columns: minmax(0, 1fr) !important; }
+  .card, .glass-card { min-width: 0; padding: 16px; }
+  #ct-toasts { right: 12px; bottom: 12px; }
+}

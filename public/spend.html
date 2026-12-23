@@ -228,6 +228,10 @@
         }
     </style>
     <script src="config.js"></script>
+<script src="data/sample.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/ui.js"></script>
+<link rel="stylesheet" href="css/shared.css">
 </head>
 <body>
 
@@ -237,7 +241,7 @@
     <div class="header">
         <div class="header-left">
             <h1 class="title">PROCUREMENT SPEND TRACKER</h1>
-            <div class="status-dot" id="connection-status" title="Connecting to data source..."></div>
+            <span id="ct-source">Checking connection…</span>
         </div>
         <button class="run-btn" id="run-automation-btn" onclick="runAutomation()">
             <i data-lucide="play"></i> Run Automation
@@ -256,7 +260,7 @@
             </div>
         </div>
         <div class="card">
-            <h2 class="kpi-header" style="margin-bottom: 16px;">Spend by Supplier (Top 5)</h2>
+            <h2 class="kpi-header" style="margin-bottom: 16px;">Spend by Supplier (₹L)</h2>
             <div class="chart-container">
                 <canvas id="doughnutChart"></canvas>
             </div>
@@ -288,8 +292,7 @@
         <div class="ai-header">
             <i data-lucide="sparkles"></i> AI Spend Analysis
         </div>
-        <div class="ai-text">
-            YTD procurement spend is ₹1.85 Cr against a budget of ₹2.36 Cr (78.4% utilization). August saw a 15% budget overrun driven by expedited raw material purchases during monsoon supply disruptions. Raw Materials remain the dominant category at 42% of total spend. Recommendation: Negotiate forward contracts with Bharat Chemicals and Gujarat Oils for Q4 to lock in pricing and avoid repeat overruns.
+        <div class="ai-text" id="ai-text">
         </div>
     </div>
 </div>
@@ -299,177 +302,77 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-    // Set theme
-    const savedTheme = localStorage.getItem('sc-theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'dark');
+    const { esc } = CT;
+    const $ = (id) => document.getElementById(id);
+    const SAMPLE = window.CT_SAMPLE;
 
-    const fallbackData = {
-        kpis: [
-            { title: "Total Spend YTD", value: "₹1.85 Cr", icon: "indian-rupee", class: "" },
-            { title: "Budget Utilization", value: "78.4%", icon: "pie-chart", class: "text-green" },
-            { title: "Top Category", value: "Raw Materials (42%)", icon: "tag", class: "" },
-            { title: "Cost Savings", value: "₹4.2L", icon: "trending-down", class: "text-green" }
-        ],
-        table: [
-            { month: "Apr 2026", budget: 38.0, actual: 35.0, variance: -3.0, varPct: "-7.9%", status: "UNDER" },
-            { month: "May 2026", budget: 38.0, actual: 40.0, variance: 2.0, varPct: "+5.3%", status: "OVER" },
-            { month: "Jun 2026", budget: 38.0, actual: 40.0, variance: 2.0, varPct: "+5.3%", status: "OVER" },
-            { month: "Jul 2026", budget: 40.0, actual: 40.0, variance: 0.0, varPct: "0.0%", status: "ON_TRACK" },
-            { month: "Aug 2026", budget: 40.0, actual: 46.0, variance: 6.0, varPct: "+15.0%", status: "OVER" },
-            { month: "Sep 2026", budget: 42.0, actual: 42.0, variance: 0.0, varPct: "0.0%", status: "ON_TRACK" }
-        ]
-    };
+    let charts = [];
 
-    function renderKPIs(kpis) {
-        const container = document.getElementById('kpi-container');
-        container.innerHTML = kpis.map(kpi => `
+    async function loadData() {
+        const live = await CT.load('spend-data', (d) => d.months?.length && d.categories && d.suppliers);
+        const m = CT.spend(live || SAMPLE.spend);
+        CT.showSource(!!live, live?.as_of || SAMPLE.AS_OF);
+        const over = m.variance > 0;
+
+        const card = (label, icon, value, cls) => `
             <div class="card">
-                <div class="kpi-header">
-                    <span>${kpi.title}</span>
-                    <i data-lucide="${kpi.icon}" class="kpi-icon"></i>
-                </div>
-                <div class="kpi-value ${kpi.class}">${kpi.value}</div>
-            </div>
-        `).join('');
-        lucide.createIcons();
-    }
+                <div class="kpi-header"><span>${label}</span><i data-lucide="${icon}" class="kpi-icon"></i></div>
+                <div class="kpi-value ${cls}">${value}</div>
+            </div>`;
+        $('kpi-container').innerHTML =
+            card('Total Spend (Apr-Sep)', 'indian-rupee', CT.lakhs(m.actual), '') +
+            card('Budget Used', 'pie-chart', m.used + '%', over ? 'text-red' : 'text-green') +
+            card('Top Category', 'tag', `${esc(m.categories[0].name)} (${m.categories[0].share}%)`, '') +
+            card(over ? 'Over Budget' : 'Under Budget', over ? 'trending-up' : 'trending-down', CT.lakhs(Math.abs(m.variance)), over ? 'text-red' : 'text-green');
 
-    function renderTable(data) {
-        const tbody = document.getElementById('table-body');
-        tbody.innerHTML = data.map(row => {
-            const isPos = row.variance > 0;
-            const varColor = isPos ? 'text-red' : (row.variance < 0 ? 'text-green' : '');
-            const varStr = isPos ? `+${row.variance.toFixed(1)}` : row.variance.toFixed(1);
-            
-            let pillClass = '';
-            if (row.status === 'UNDER') pillClass = 'pill-under';
-            else if (row.status === 'ON_TRACK') pillClass = 'pill-track';
-            else if (row.status === 'OVER') pillClass = 'pill-over';
-            
+        const pill = { UNDER: 'pill-under', ON_TRACK: 'pill-track', OVER: 'pill-over' };
+        const sign = (n) => (n > 0 ? '+' : '') + n.toFixed(1);
+        $('table-body').innerHTML = m.months.map((r) => {
+            const color = r.variance > 0 ? 'text-red' : r.variance < 0 ? 'text-green' : '';
             return `
-                <tr>
-                    <td>${row.month}</td>
-                    <td>${row.budget.toFixed(1)}</td>
-                    <td>${row.actual.toFixed(1)}</td>
-                    <td class="${varColor}">${varStr}</td>
-                    <td class="${varColor}">${row.varPct}</td>
-                    <td><span class="pill ${pillClass}">${row.status}</span></td>
-                </tr>
-            `;
+            <tr>
+                <td>${esc(r.month)}</td><td>${r.budget.toFixed(1)}</td><td>${r.actual.toFixed(1)}</td>
+                <td class="${color}">${sign(r.variance)}</td><td class="${color}">${sign(r.varPct)}%</td>
+                <td><span class="pill ${pill[r.status]}">${r.status.replace('_', ' ')}</span></td>
+            </tr>`;
         }).join('');
-    }
 
-    function initCharts() {
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        const textColor = isDark ? '#E8E6E1' : '#111827';
-        const gridColor = isDark ? '#232836' : '#D1D5DB';
-
-        // Bar Chart
-        const barCtx = document.getElementById('barChart').getContext('2d');
-        new Chart(barCtx, {
-            type: 'bar',
-            data: {
-                labels: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
-                datasets: [
-                    { label: 'Raw Materials', data: [18, 20, 22, 19, 24, 21], backgroundColor: '#BE185D' },
-                    { label: 'Packaging', data: [6, 7, 8, 7, 9, 8], backgroundColor: '#DB2777' },
-                    { label: 'Logistics', data: [8, 9, 7, 10, 8, 9], backgroundColor: '#F472B6' },
-                    { label: 'Services', data: [3, 4, 3, 4, 5, 4], backgroundColor: '#FBCFE8' }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: { stacked: true, grid: { display: false }, ticks: { color: textColor } },
-                    y: { stacked: true, grid: { color: gridColor }, ticks: { color: textColor } }
-                },
-                plugins: {
-                    legend: { labels: { color: textColor } }
-                }
-            }
-        });
-
-        // Doughnut Chart
-        const doughnutCtx = document.getElementById('doughnutChart').getContext('2d');
-        new Chart(doughnutCtx, {
-            type: 'doughnut',
-            data: {
-                labels: ['Bharat Chemicals', 'Shakti Steel Corp', 'Gujarat Oils', 'Palash Valley Foods', 'Others'],
-                datasets: [{
-                    data: [38.2, 28.5, 24.1, 19.8, 74.4],
-                    backgroundColor: ['#9D174D', '#BE185D', '#DB2777', '#F472B6', '#FBCFE8'],
-                    borderWidth: 1,
-                    borderColor: isDark ? '#12161F' : '#FFFFFF'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'right', labels: { color: textColor } }
-                }
-            }
-        });
-    }
-
-    async function fetchData() {
-        try {
-            const res = await fetch(`${N8N_BASE_URL}/webhook/spend-data?t=` + new Date().getTime());
-            if (!res.ok) throw new Error('Network error');
-            const data = await res.json();
-            // Assuming data contains kpis and table fields like fallbackData
-            renderKPIs(data.kpis || fallbackData.kpis);
-            renderTable(data.table || fallbackData.table);
-            document.getElementById('connection-status').classList.add('connected');
-        } catch (e) {
-            console.warn('Using fallback data', e);
-            renderKPIs(fallbackData.kpis);
-            renderTable(fallbackData.table);
-            document.getElementById('connection-status').classList.remove('connected');
-        }
-    }
-
-    async function runAutomation() {
-        const btn = document.getElementById('run-automation-btn');
-        const origContent = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = `<i data-lucide="loader-2" class="lucide-spin"></i> Running...`;
+        renderCharts(m);
+        CT.summary($('ai-text'), live?.ai_narrative, `
+            <p>Spend is ${CT.lakhs(m.actual)} against a budget of ${CT.lakhs(m.budget)}, which is ${m.used}% of budget.
+            ${esc(m.worst.month)} had the largest overrun at ${sign(m.worst.varPct)}%.
+            ${esc(m.categories[0].name)} is the largest category at ${m.categories[0].share}% of spend.</p>
+            <p>Recommended: review ${esc(m.categories[0].name.toLowerCase())} buying for the next quarter and check forward pricing with the largest suppliers.</p>`);
         lucide.createIcons();
-        
-        try {
-            const runRes = await fetch(`${N8N_BASE_URL}/webhook/run-spend`, { method: 'POST' });
-            if (!runRes.ok) throw new Error('Backend returned ' + runRes.status);
-            btn.innerHTML = `<i data-lucide="check"></i> Success`;
-        } catch (e) {
-            btn.innerHTML = `<i data-lucide="x"></i> Failed`;
-        }
-        lucide.createIcons();
-        
-        setTimeout(() => {
-            btn.innerHTML = origContent;
-            btn.disabled = false;
-            lucide.createIcons();
-        }, 3000);
     }
 
-    // Initialize
+    function renderCharts(m) {
+        charts.forEach((c) => c.destroy());
+        const ink = CT.css('--ink'), line = CT.css('--line');
+        const pinks = ['#BE185D', '#DB2777', '#F472B6', '#FBCFE8'];
+        charts = [
+            new Chart($('barChart').getContext('2d'), {
+                type: 'bar',
+                data: { labels: m.months.map((r) => r.month.slice(0, 3)), datasets: m.categories.map((c, i) => ({ label: c.name, data: c.values, backgroundColor: pinks[i % 4] })) },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { x: { stacked: true, grid: { display: false }, ticks: { color: ink } }, y: { stacked: true, grid: { color: line }, ticks: { color: ink } } },
+                    plugins: { legend: { labels: { color: ink } } }
+                }
+            }),
+            new Chart($('doughnutChart').getContext('2d'), {
+                type: 'doughnut',
+                data: { labels: m.suppliers.map((s) => s.name), datasets: [{ data: m.suppliers.map((s) => s.value), backgroundColor: ['#9D174D', ...pinks], borderWidth: 1, borderColor: CT.css('--surface') }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: ink } } } }
+            })
+        ];
+    }
+
+    function runAutomation() { CT.run($('run-automation-btn'), 'run-spend', loadData); }
+
     lucide.createIcons();
-    fetchData();
-    initCharts();
-
-    // Listen for theme changes in other tabs
-    window.addEventListener('storage', (e) => {
-        if (e.key === 'sc-theme') {
-            document.documentElement.setAttribute('data-theme', e.newValue || 'dark');
-            // Re-render charts to update colors
-            const barChart = Chart.getChart("barChart");
-            const doughnutChart = Chart.getChart("doughnutChart");
-            if (barChart) barChart.destroy();
-            if (doughnutChart) doughnutChart.destroy();
-            initCharts();
-        }
-    });
+    loadData();
 </script>
 
 <style>

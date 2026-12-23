@@ -2,7 +2,7 @@
 
 > **Supply chain control tower with 8 dashboards and 11 n8n workflows, Google Sheets as the data source, and Gemini for written summaries. The public demo uses sample data.**
 
-> **Demo data notice (16 Dec 2026):** The n8n backend runs on a free-tier Render service that may be asleep or offline. When a dashboard cannot reach it, the page shows embedded sample data under a visible **"DEMO DATA (snapshot)"** banner, and Run/Approve buttons report that nothing was executed. The scheduled `daily-po-run` GitHub Action is disabled until the backend is redeployed (it can still be run manually).
+> **Demo data notice (16 Dec 2026):** The n8n backend runs on a free-tier Render service that may be asleep or offline. When a dashboard cannot reach it, the page shows embedded sample data under a visible **"SAMPLE DATA"** banner, and Run/Approve buttons report that nothing was executed. The scheduled `daily-po-run` GitHub Action is disabled until the backend is redeployed (it can still be run manually).
 
 ---
 
@@ -36,6 +36,7 @@ n8n Automation Engine (Render Web Service + Supabase PostgreSQL)
 The core PO automation orchestrates data ingestion from Google Sheets, the 6-criteria risk scoring engine, and automated email escalation with human-in-the-loop approvals:
 
 ![n8n Workflow Canvas](docs/screenshots/n8n_workflow_canvas.png)
+*Screenshot of an earlier version. The current workflow is in `workflows/PO Automation.json`.*
 
 ### Key Orchestrated Pipeline Stages:
 1. **Daily Cron Trigger & Sheets Ingestion**: Fires on an 08:00 AM daily schedule (or webhook) and reads the PO tracker from Google Sheets.
@@ -57,6 +58,9 @@ The core PO automation orchestrates data ingestion from Google Sheets, the 6-cri
 ├── public/                 # Static web application files (Render publish directory)
 │   ├── index.html          # Control Tower Hub
 │   ├── data/sample.js      # All sample rows and the one "as of" date
+│   ├── js/metrics.js       # Every calculation, shared by all pages
+│   ├── js/ui.js            # Shared messages, Run button, data source label
+│   ├── css/shared.css      # Shared styles and phone layout
 │   ├── config.js           # Environment-aware n8n endpoint configuration
 │   ├── digest.html         # Executive daily operations briefing
 │   ├── escalation.html     # PO tracking & automated tier escalation
@@ -96,8 +100,8 @@ The core PO automation orchestrates data ingestion from Google Sheets, the 6-cri
 2. Set **Publish Directory** to `public`.
 3. Set your n8n production URL in `public/config.js`.
 
-### 3. Keep-Alive (UptimeRobot)
-1. Add an HTTP monitor in [UptimeRobot](https://uptimerobot.com) pointing to `https://your-n8n-app.onrender.com/healthz` every 5 minutes to prevent idle sleep.
+### 3. Free hosting limits
+Do not use an uptime monitor to keep n8n awake. Free Render services share 750 hours a month, and one service kept awake uses almost all of them. The public demo is a static site, so it does not sleep and does not need n8n.
 
 ---
 

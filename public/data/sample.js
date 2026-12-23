@@ -5,8 +5,7 @@
 //   - Rows hold inputs only. Scores, rates, days left, grades and totals are
 //     calculated from these rows by the page, never typed in here.
 //
-// Used by escalation.html now. The other pages still carry their own copy
-// and move to this file next.
+// All pages read this file. The calculations are in js/metrics.js.
 window.CT_SAMPLE = {
   AS_OF: '2026-09-27',
 
@@ -129,10 +128,10 @@ window.CT_SAMPLE = {
 
   freight: {
     shipments: [
-      { id: 'SHP-001', po: 'PO-2001', carrier: 'Carrier A', origin: 'Mumbai', dest: 'Delhi NCR', shipDate: '2026-09-07', eta: '2026-09-10', status: 'DELIVERED' },
-      { id: 'SHP-002', po: 'PO-2003', carrier: 'Carrier C', origin: 'Chennai', dest: 'Kolkata', shipDate: '2026-09-10', eta: '2026-09-15', status: 'DELIVERED' },
-      { id: 'SHP-003', po: 'PO-2004', carrier: 'Carrier B', origin: 'Delhi NCR', dest: 'Mumbai', shipDate: '2026-09-12', eta: '2026-09-16', status: 'DELIVERED' },
-      { id: 'SHP-004', po: 'PO-2005', carrier: 'Carrier A', origin: 'Mumbai', dest: 'Nagpur', shipDate: '2026-09-15', eta: '2026-09-18', status: 'DELIVERED' },
+      { id: 'SHP-001', po: 'PO-2001', carrier: 'Carrier A', origin: 'Mumbai', dest: 'Delhi NCR', shipDate: '2026-09-07', eta: '2026-09-10', status: 'DELIVERED', deliveredOn: '2026-09-10' },
+      { id: 'SHP-002', po: 'PO-2003', carrier: 'Carrier C', origin: 'Chennai', dest: 'Kolkata', shipDate: '2026-09-10', eta: '2026-09-15', status: 'DELIVERED', deliveredOn: '2026-09-17' },
+      { id: 'SHP-003', po: 'PO-2004', carrier: 'Carrier B', origin: 'Delhi NCR', dest: 'Mumbai', shipDate: '2026-09-12', eta: '2026-09-16', status: 'DELIVERED', deliveredOn: '2026-09-16' },
+      { id: 'SHP-004', po: 'PO-2005', carrier: 'Carrier A', origin: 'Mumbai', dest: 'Nagpur', shipDate: '2026-09-15', eta: '2026-09-18', status: 'DELIVERED', deliveredOn: '2026-09-18' },
       { id: 'SHP-005', po: 'PO-2008', carrier: 'Carrier B', origin: 'Chennai', dest: 'Kolkata', shipDate: '2026-09-22', eta: '2026-09-27', status: 'IN_TRANSIT' },
       { id: 'SHP-006', po: 'PO-2009', carrier: 'Carrier D', origin: 'Nagpur', dest: 'Delhi NCR', shipDate: '2026-09-23', eta: '2026-09-28', status: 'IN_TRANSIT' },
       { id: 'SHP-007', po: 'PO-2010', carrier: 'Carrier E', origin: 'Mumbai', dest: 'Chennai', shipDate: '2026-09-24', eta: '2026-09-29', status: 'IN_TRANSIT' },
@@ -191,14 +190,14 @@ window.CT_SAMPLE = {
 
   scorecard: {
     suppliers: [
-      { name: "Bharat Chemicals Ltd", otif: 85.2, quality: 92.0, costVar: -1.2, lead: 5.8, commentary: "Strong performer. Consistent delivery and quality..." },
-      { name: "Shakti Steel Corp", otif: 62.0, quality: 71.3, costVar: 8.5, lead: 9.2, commentary: "Significant quality issues. 3 incidents in past..." },
-      { name: "Rajput Polymers", otif: 91.4, quality: 95.1, costVar: -0.3, lead: 4.5, commentary: "Top-tier supplier. Very low reject rate this quarter..." },
-      { name: "Gujarat Oils Ltd", otif: 78.0, quality: 85.5, costVar: 2.1, lead: 7.1, commentary: "Adequate performance but lead time trending up..." },
-      { name: "Palash Valley Foods", otif: 88.3, quality: 90.2, costVar: 0.8, lead: 5.2, commentary: "Reliable food staples supplier. Minor cost..." },
-      { name: "Tamil Packaging Co", otif: 75.0, quality: 82.0, costVar: 3.4, lead: 6.8, commentary: "Packaging quality inconsistent in monsoon..." },
-      { name: "Indus Spice Traders", otif: 68.5, quality: 78.0, costVar: 5.2, lead: 8.5, commentary: "Frequent short-deliveries. Needs supplier dev..." },
-      { name: "NorthStar Logistics", otif: 79.0, quality: 88.0, costVar: 1.0, lead: 6.0, commentary: "Good quality but OTIF affected by transit..." }
+      { name: "Bharat Chemicals", otif: 85.2, quality: 92.0, costVar: -1.2, lead: 5.8, commentary: "Strong performer. Consistent delivery and quality." },
+      { name: "Shakti Steel Corp", otif: 62.0, quality: 71.3, costVar: 8.5, lead: 9.2, commentary: "Significant quality issues. 3 incidents this month." },
+      { name: "Rajput Polymers", otif: 91.4, quality: 95.1, costVar: -0.3, lead: 4.5, commentary: "Top-tier supplier. Very low reject rate." },
+      { name: "Gujarat Oils Ltd", otif: 78.0, quality: 85.5, costVar: 2.1, lead: 7.1, commentary: "Adequate performance but lead time is above 7 days." },
+      { name: "Palash Valley Foods", otif: 88.3, quality: 90.2, costVar: 0.8, lead: 5.2, commentary: "Reliable food staples supplier. Minor cost increase." },
+      { name: "Tamil Packaging Co", otif: 75.0, quality: 82.0, costVar: 3.4, lead: 6.8, commentary: "Packaging quality is inconsistent in the monsoon." },
+      { name: "Indus Spice Traders", otif: 68.5, quality: 78.0, costVar: 5.2, lead: 8.5, commentary: "Frequent short-deliveries. Needs supplier development." },
+      { name: "NorthStar Logistics", otif: 79.0, quality: 88.0, costVar: 1.0, lead: 6.0, commentary: "Good quality but OTIF affected by transit delays." }
     ]
   },
 
@@ -234,9 +233,9 @@ window.CT_SAMPLE = {
       'Logistics': [8, 9, 7, 10, 8, 9],
       'Services': [3, 4, 3, 4, 5, 4]
     },
+    // Largest named suppliers. The page works out "Others" from the monthly total.
     suppliers: {
-      'Bharat Chemicals': 38.2, 'Shakti Steel Corp': 28.5, 'Gujarat Oils': 24.1,
-      'Palash Valley Foods': 19.8, 'Others': 74.4
+      'Bharat Chemicals': 38.2, 'Shakti Steel Corp': 28.5, 'Gujarat Oils Ltd': 24.1, 'Palash Valley Foods': 19.8
     }
   }
 };

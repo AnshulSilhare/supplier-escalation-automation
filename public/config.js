@@ -38,7 +38,7 @@ window.getWebhookUrl = getWebhookUrl;
             b.style.cssText = 'position:sticky;top:0;z-index:99999;background:#7c4a03;color:#fff8e1;' +
                 'padding:8px 14px;font:600 13px/1.4 system-ui,sans-serif;text-align:center;' +
                 'border-bottom:1px solid #f5b942;';
-            b.textContent = 'DEMO DATA (snapshot): the live n8n backend is offline or waking up, so figures shown are sample data, not live. Actions such as Run/Approve do not execute.';
+            b.textContent = 'SAMPLE DATA: the figures on this page are sample data, not live. The n8n backend is offline or did not send usable data. Buttons such as Run and Approve do not send or start anything.';
             document.body.insertBefore(b, document.body.firstChild);
         };
         if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);

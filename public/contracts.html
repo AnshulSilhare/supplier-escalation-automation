@@ -147,6 +147,7 @@
         }
 
         .chart-container {
+            position: relative;
             height: 350px;
             width: 100%;
         }
@@ -249,6 +250,10 @@
         }
     </style>
     <script src="config.js"></script>
+<script src="data/sample.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/ui.js"></script>
+<link rel="stylesheet" href="css/shared.css">
 </head>
 <body>
 
@@ -257,9 +262,9 @@
         <div class="header-title">
             <i data-lucide="file-text" class="accent"></i>
             <h1>Contract / SLA Manager</h1>
-            <div id="connectionStatus" class="status-dot" title="Connected to data source"></div>
+            <span id="ct-source">Checking connection…</span>
         </div>
-        <button id="runBtn" class="run-btn">
+        <button id="runBtn" class="run-btn" onclick="runAutomation()">
             <i data-lucide="zap" size="18"></i>
             Run Automation
         </button>
@@ -271,28 +276,29 @@
                 <i data-lucide="file-text" size="18"></i>
                 Total Contracts
             </div>
-            <div class="kpi-value" id="kpi-total">10</div>
+            <div class="kpi-value" id="kpi-total">--</div>
         </div>
         <div class="glass-card">
             <div class="kpi-title">
                 <i data-lucide="alert-triangle" size="18"></i>
                 Expiring in 30 Days
             </div>
-            <div class="kpi-value text-red" id="kpi-expiring">2</div>
+            <div class="kpi-value" id="kpi-expiring">--</div>
+            <div class="kpi-sub" id="kpi-expiring-sub"></div>
         </div>
         <div class="glass-card">
             <div class="kpi-title">
                 <i data-lucide="shield-check" size="18"></i>
-                Active Coverage
+                Active Contracts
             </div>
-            <div class="kpi-value text-amber" id="kpi-coverage">87%</div>
+            <div class="kpi-value" id="kpi-active">--</div>
         </div>
         <div class="glass-card">
             <div class="kpi-title">
                 <i data-lucide="indian-rupee" size="18"></i>
                 Avg Contract Value
             </div>
-            <div class="kpi-value" id="kpi-value">₹18.5L</div>
+            <div class="kpi-value" id="kpi-value">--</div>
         </div>
     </div>
 
@@ -338,282 +344,76 @@
                 <i data-lucide="lightbulb" size="20"></i>
                 Renewal Recommendations
             </div>
-            <div class="recommendation-text">
-                <strong>2 contracts require immediate attention:</strong> <br><br>
-                • <strong>Indus Spice Traders (CNT-007)</strong> expires Oct 31, 2026 — 34 days remaining. Their OTIF has been declining; recommend renegotiating with enhanced delivery SLA clauses.<br>
-                • <strong>Kaveri Chemicals (CNT-009)</strong> expires Oct 31, 2026 — 34 days remaining. Consider consolidating this contract with Bharat Chemicals to leverage volume discounts.
+            <div class="recommendation-text" id="ai-text">
             </div>
         </div>
     </div>
 
-    <div id="toast" class="toast">
-        <i data-lucide="check-circle" class="text-green"></i>
-        <span id="toastMsg">Automation triggered successfully</span>
-    </div>
-
     <script>
-        // Set Theme
-        const savedTheme = localStorage.getItem('sc-theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', savedTheme);
-        
-        // Initialize Icons
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'dark');
+    const { esc } = CT;
+    const $ = (id) => document.getElementById(id);
+    const SAMPLE = window.CT_SAMPLE;
+
+    let chart = null;
+
+    async function loadData() {
+        const live = await CT.load('contracts-data', (d) => d.contracts?.[0]?.end && d.contracts[0].valueLakhs !== undefined);
+        const asOf = live?.as_of || SAMPLE.AS_OF;
+        const m = CT.contracts(live ? live.contracts : SAMPLE.contracts.rows, asOf);
+        CT.showSource(!!live, asOf);
+
+        $('kpi-total').textContent = m.total;
+        $('kpi-expiring').textContent = m.expiring30;
+        $('kpi-expiring').className = 'kpi-value ' + (m.expiring30 ? 'text-red' : 'text-green');
+        $('kpi-expiring-sub').textContent = m.rows.length ? `Next expiry in ${m.rows.find((r) => r.days >= 0)?.days ?? '—'} days` : '';
+        $('kpi-active').textContent = `${m.active} of ${m.total}`;
+        $('kpi-value').textContent = CT.lakhs(m.avgValue);
+
+        $('tableBody').innerHTML = m.rows.map((r) => `
+            <tr>
+                <td>${esc(r.id)}</td><td style="font-weight: 500;">${esc(r.supplier)}</td><td>${esc(r.type)}</td>
+                <td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>₹${Number(r.valueLakhs).toFixed(1)}L</td>
+                <td>${esc(r.terms)}</td><td>${esc(r.sla)}</td><td>${r.days}</td>
+                <td><span class="pill ${r.status.toLowerCase()}">${r.status}</span></td>
+            </tr>`).join('');
+
+        renderChart(m.rows);
+        CT.summary($('ai-text'), live?.ai_narrative, summaryHtml(m));
         lucide.createIcons();
+    }
 
-        // Constants
-        const GET_WEBHOOK = `${N8N_BASE_URL}/webhook/contracts-data`;
-        const RUN_WEBHOOK = `${N8N_BASE_URL}/webhook/run-contracts`;
-        const REF_DATE = new Date('2026-09-27');
+    function summaryHtml(m) {
+        if (!m.soon.length) return '<p>No contract expires in the next 60 days.</p>';
+        const otif = Object.fromEntries(SAMPLE.scorecard.suppliers.map((s) => [s.name, s.otif]));
+        return `<p><strong>${m.soon.length} contracts expire in the next 60 days:</strong></p><br>` + m.soon.map((r) => `
+            <p>&bull; <strong>${esc(r.supplier)} (${esc(r.id)})</strong> expires on ${esc(r.end)}, ${r.days} days left.
+            ${otif[r.supplier] !== undefined ? `OTIF is ${otif[r.supplier]}% against an SLA target of ${esc(r.sla)}, so review the delivery terms before renewing.` : 'Start the renewal discussion.'}</p>`).join('');
+    }
 
-        // Sample Data
-        const sampleData = [
-            { id: "CNT-001", supplier: "Bharat Chemicals", type: "Annual Supply Agreement", start: "2026-01-01", end: "2026-12-31", value: "₹45.2L", terms: "Net 30", sla: "95%" },
-            { id: "CNT-002", supplier: "Shakti Steel Corp", type: "Annual Supply Agreement", start: "2026-04-01", end: "2027-03-31", value: "₹32.0L", terms: "Net 45", sla: "90%" },
-            { id: "CNT-003", supplier: "Rajput Polymers", type: "Annual Supply Agreement", start: "2026-07-01", end: "2027-06-30", value: "₹12.5L", terms: "Net 30", sla: "95%" },
-            { id: "CNT-004", supplier: "Gujarat Oils Ltd", type: "Annual Supply Agreement", start: "2026-01-01", end: "2026-12-31", value: "₹22.8L", terms: "Net 45", sla: "92%" },
-            { id: "CNT-005", supplier: "Palash Valley Foods", type: "Annual Supply Agreement", start: "2026-03-01", end: "2027-02-28", value: "₹18.0L", terms: "Net 30", sla: "95%" },
-            { id: "CNT-006", supplier: "Tamil Packaging Co", type: "Annual Supply Agreement", start: "2026-06-01", end: "2027-05-31", value: "₹8.2L", terms: "Net 30", sla: "90%" },
-            { id: "CNT-007", supplier: "Indus Spice Traders", type: "Annual Supply Agreement", start: "2026-01-01", end: "2026-10-31", value: "₹9.6L", terms: "Net 60", sla: "88%" },
-            { id: "CNT-008", supplier: "NorthStar Logistics", type: "Annual Supply Agreement", start: "2026-05-01", end: "2027-04-30", value: "₹15.4L", terms: "Net 30", sla: "93%" },
-            { id: "CNT-009", supplier: "Kaveri Chemicals", type: "Annual Supply Agreement", start: "2026-02-01", end: "2026-10-31", value: "₹6.8L", terms: "Net 30", sla: "90%" },
-            { id: "CNT-010", supplier: "Sagar Freight Services", type: "Annual Supply Agreement", start: "2026-08-01", end: "2027-07-31", value: "₹14.2L", terms: "Net 45", sla: "92%" }
-        ];
-
-        let chartInstance = null;
-
-        function calculateStatus(endDateStr) {
-            const end = new Date(endDateStr);
-            const diffTime = end - REF_DATE;
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            
-            let status, pillClass;
-            if (diffDays < 0) {
-                status = 'EXPIRED'; pillClass = 'expired';
-            } else if (diffDays < 30) {
-                status = 'URGENT'; pillClass = 'urgent';
-            } else if (diffDays < 60) {
-                status = 'WARNING'; pillClass = 'warning';
-            } else if (diffDays < 90) {
-                status = 'UPCOMING'; pillClass = 'upcoming';
-            } else {
-                status = 'OK'; pillClass = 'ok';
-            }
-            
-            return { days: diffDays, status, pillClass };
-        }
-
-        function renderTable(data) {
-            const tbody = document.getElementById('tableBody');
-            tbody.innerHTML = '';
-            
-            data.forEach(row => {
-                const { days, status, pillClass } = calculateStatus(row.end);
-                
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${row.id}</td>
-                    <td style="font-weight: 500;">${row.supplier}</td>
-                    <td>${row.type}</td>
-                    <td>${row.start}</td>
-                    <td>${row.end}</td>
-                    <td>${row.value}</td>
-                    <td>${row.terms}</td>
-                    <td>${row.sla}</td>
-                    <td>${days}</td>
-                    <td><span class="pill ${pillClass}">${status}</span></td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        let windowChart = null;
-        function renderChart(data) {
-            const ctx = document.getElementById('contractsChart').getContext('2d');
-            
-            // Sort data by days left for better visualization
-            const chartData = [...data].map(row => {
-                const { days } = calculateStatus(row.end);
-                return { ...row, daysLeft: days };
-            }).sort((a, b) => a.daysLeft - b.daysLeft);
-            
-            const labels = chartData.map(d => d.supplier);
-            const values = chartData.map(d => Math.max(0, d.daysLeft)); // Don't show negative bars
-            
-            const colors = chartData.map(d => {
-                if (d.daysLeft < 0) return '#6B7280'; // gray expired
-                if (d.daysLeft < 30) return '#EF4444'; // red
-                if (d.daysLeft < 90) return '#F59E0B'; // amber
-                return '#10B981'; // green
-            });
-
-            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-            windowChart = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Days Remaining',
-                        data: values,
-                        backgroundColor: colors,
-                        borderRadius: 4
-                    }]
-                },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return context.raw + ' days remaining';
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                            ticks: { color: 'var(--muted)' },
-                            title: { display: true, text: 'Days', color: 'var(--muted)' }
-                        },
-                        y: {
-                            grid: { display: false },
-                            ticks: { color: 'var(--muted)' }
-                        }
-                    }
+    function renderChart(rows) {
+        if (chart) chart.destroy();
+        const color = { EXPIRED: '#6B7280', URGENT: '#EF4444', WARNING: '#F59E0B', UPCOMING: '#3B82F6', OK: '#10B981' };
+        chart = new Chart($('contractsChart').getContext('2d'), {
+            type: 'bar',
+            data: { labels: rows.map((r) => r.supplier), datasets: [{ label: 'Days remaining', data: rows.map((r) => Math.max(0, r.days)), backgroundColor: rows.map((r) => color[r.status]), borderRadius: 4 }] },
+            options: {
+                indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: CT.css('--line') }, ticks: { color: CT.css('--muted') }, title: { display: true, text: 'Days', color: CT.css('--muted') } },
+                    y: { grid: { display: false }, ticks: { color: CT.css('--muted') } }
                 }
-            });
-        }
-
-        async function fetchData() {
-            try {
-                const response = await fetch(GET_WEBHOOK);
-                if (!response.ok) throw new Error('Network response was not ok');
-                const data = await response.json();
-                
-                // Assuming data is an array of objects similar to sampleData
-                const processData = Array.isArray(data) && data.length > 0 ? data : sampleData;
-                
-                document.getElementById('connectionStatus').classList.remove('disconnected');
-                document.getElementById('connectionStatus').title = 'Connected to n8n';
-                
-                renderTable(processData);
-                renderChart(processData);
-            } catch (error) {
-                console.warn('Failed to fetch from webhook, using fallback data.', error);
-                document.getElementById('connectionStatus').classList.add('disconnected');
-                document.getElementById('connectionStatus').title = 'Disconnected - Using local data';
-                
-                renderTable(sampleData);
-                renderChart(sampleData);
-            }
-        }
-
-        // Run Automation Button
-        document.getElementById('runBtn').addEventListener('click', async () => {
-            const btn = document.getElementById('runBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<i data-lucide="loader" class="spin"></i> Running...';
-            lucide.createIcons();
-            
-            try {
-                const response = await fetch(RUN_WEBHOOK, { method: 'POST' });
-                if(response.ok) {
-                    showToast('Automation triggered successfully');
-                } else {
-                    throw new Error('Trigger failed');
-                }
-            } catch (e) {
-                console.warn(e);
-                showToast('Backend offline: automation was NOT run (demo data only)', true);
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i data-lucide="zap" size="18"></i> Run Automation';
-                lucide.createIcons();
             }
         });
+    }
 
-        function showToast(msg, isWarning = false) {
-            const toast = document.getElementById('toast');
-            const toastMsg = document.getElementById('toastMsg');
-            toastMsg.textContent = msg;
-            
-            if(isWarning) {
-                if(toast.querySelector('i')) toast.querySelector('i').setAttribute('data-lucide', 'alert-circle');
-                if(toast.querySelector('i')) toast.querySelector('i').className = 'text-amber';
-            } else {
-                if(toast.querySelector('i')) toast.querySelector('i').setAttribute('data-lucide', 'check-circle');
-                if(toast.querySelector('i')) toast.querySelector('i').className = 'text-green';
-            }
-            lucide.createIcons();
-            
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 3000);
-        }
-        
-        // Simple Table Sorting
-        function sortTable(n) {
-            const table = document.getElementById("dataTable");
-            let rows, switching, i, x, y, shouldSwitch, dir, switchcount = 0;
-            switching = true;
-            dir = "asc"; 
-            
-            while (switching) {
-                switching = false;
-                rows = table.rows;
-                
-                for (i = 1; i < (rows.length - 1); i++) {
-                    shouldSwitch = false;
-                    x = rows[i].getElementsByTagName("TD")[n];
-                    y = rows[i + 1].getElementsByTagName("TD")[n];
-                    
-                    let valX = x.innerHTML.toLowerCase().replace(/<[^>]*>?/gm, '');
-                    let valY = y.innerHTML.toLowerCase().replace(/<[^>]*>?/gm, '');
-                    
-                    // Try numeric sort for days
-                    if (!isNaN(valX) && !isNaN(valY)) {
-                        valX = parseFloat(valX);
-                        valY = parseFloat(valY);
-                    }
-                    
-                    if (dir == "asc") {
-                        if (valX > valY) {
-                            shouldSwitch = true;
-                            break;
-                        }
-                    } else if (dir == "desc") {
-                        if (valX < valY) {
-                            shouldSwitch = true;
-                            break;
-                        }
-                    }
-                }
-                
-                if (shouldSwitch) {
-                    rows[i].parentNode.insertBefore(rows[i + 1], rows[i]);
-                    switching = true;
-                    switchcount ++;
-                } else {
-                    if (switchcount == 0 && dir == "asc") {
-                        dir = "desc";
-                        switching = true;
-                    }
-                }
-            }
-        }
-        
-        // CSS for spinning icon
-        const style = document.createElement('style');
-        style.innerHTML = `
-            .spin { animation: spin 1s linear infinite; }
-            @keyframes spin { 100% { transform: rotate(360deg); } }
-        `;
-        document.head.appendChild(style);
+    function sortTable(col) { CT.sortTable('tableBody', col); }
+    function runAutomation() { CT.run($('runBtn'), 'run-contracts', loadData); }
 
-        // Initial Load
-        fetchData();
-    </script>
+    lucide.createIcons();
+    loadData();
+</script>
 </body>
 </html>
 

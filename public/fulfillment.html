@@ -256,6 +256,10 @@
 
     </style>
     <script src="config.js"></script>
+<script src="data/sample.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/ui.js"></script>
+<link rel="stylesheet" href="css/shared.css">
 </head>
 <body>
 
@@ -263,8 +267,8 @@
 
     <header>
         <div class="header-title">
-            <div id="connection-status" class="status-dot"></div>
             Customer Order Fulfillment
+            <span id="ct-source">Checking connection…</span>
         </div>
         <button class="btn-run" id="btn-run" onclick="runAutomation()">
             <i data-lucide="zap" width="16" height="16"></i>
@@ -278,7 +282,7 @@
                 <span>Total Orders</span>
                 <i data-lucide="shopping-cart" width="18" height="18" style="color: var(--accent);"></i>
             </div>
-            <div class="kpi-value" id="kpi-total">156</div>
+            <div class="kpi-value" id="kpi-total">--</div>
         </div>
 
         <div class="card kpi-card">
@@ -286,7 +290,8 @@
                 <span>Perfect Order Rate</span>
                 <i data-lucide="check-circle-2" width="18" height="18" style="color: var(--accent);"></i>
             </div>
-            <div class="kpi-value amber" id="kpi-por">88.5%</div>
+            <div class="kpi-value" id="kpi-por">--</div>
+            <div class="kpi-sub" id="kpi-por-sub"></div>
         </div>
 
         <div class="card kpi-card">
@@ -294,7 +299,8 @@
                 <span>Avg Cycle Time</span>
                 <i data-lucide="clock" width="18" height="18" style="color: var(--accent);"></i>
             </div>
-            <div class="kpi-value" id="kpi-cycle">3.2 <span style="font-size: 14px; font-weight: normal; color: var(--muted);">days</span></div>
+            <div class="kpi-value" id="kpi-cycle">--</div>
+            <div class="kpi-sub" id="kpi-cycle-sub"></div>
         </div>
 
         <div class="card kpi-card">
@@ -302,7 +308,8 @@
                 <span>Pending Dispatch</span>
                 <i data-lucide="package" width="18" height="18" style="color: var(--accent);"></i>
             </div>
-            <div class="kpi-value amber" id="kpi-pending">12</div>
+            <div class="kpi-value" id="kpi-pending">--</div>
+            <div class="kpi-sub">Placed but not yet shipped</div>
         </div>
     </div>
 
@@ -322,10 +329,7 @@
                 <i data-lucide="lightbulb" width="18" height="18" style="color: var(--accent);"></i>
                 Fulfillment Intelligence
             </div>
-            <div class="intelligence-text">
-                Order fulfillment pipeline is healthy with <strong>88.5% Perfect Order Rate</strong>. Current bottleneck: <strong>Picking stage</strong> — 5.1% drop-off between Placed and Picked indicates warehouse staffing constraints during peak evening hours.<br><br>
-                Kolkata hub shows highest cycle time (avg 3.8 days) vs Mumbai (2.1 days).<br><br>
-                <strong>Recommendation:</strong> Consider adding a second picking shift at Kolkata hub and pre-staging high-velocity SKUs (SKU001, SKU005) closer to dispatch zones.
+            <div class="intelligence-text" id="ai-text">
             </div>
         </div>
     </div>
@@ -357,227 +361,70 @@
     </div>
 
     <script>
-        // Apply theme from localStorage
-        const savedTheme = localStorage.getItem('sc-theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', savedTheme);
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'dark');
+    const { esc } = CT;
+    const $ = (id) => document.getElementById(id);
+    const SAMPLE = window.CT_SAMPLE;
 
-        // Fallback Data
-        const fallbackData = {
-            kpis: {
-                totalOrders: 156,
-                por: 88.5,
-                cycleTime: 3.2,
-                pendingDispatch: 12
-            },
-            pipeline: [
-                { stage: 'Orders Placed', value: 156 },
-                { stage: 'Orders Picked', value: 148 },
-                { stage: 'Orders Shipped', value: 138 },
-                { stage: 'Orders Delivered', value: 131 },
-                { stage: 'Perfect Orders', value: 118 }
-            ],
-            orders: [
-                { id: 'ORD-4001', customer: 'Retailer 01', region: 'Delhi NCR', sku: 'SKU001', qty: 50, date: '20/9/2026', status: 'DELIVERED', days: 3 },
-                { id: 'ORD-4002', customer: 'Retailer 02', region: 'Mumbai', sku: 'SKU005', qty: 100, date: '21/9/2026', status: 'DELIVERED', days: 2 },
-                { id: 'ORD-4003', customer: 'Retailer 03', region: 'Chennai', sku: 'SKU003', qty: 75, date: '22/9/2026', status: 'DELIVERED', days: 4 },
-                { id: 'ORD-4004', customer: 'Retailer 04', region: 'Kolkata', sku: 'SKU007', qty: 200, date: '22/9/2026', status: 'DELIVERED', days: 3 },
-                { id: 'ORD-4005', customer: 'Retailer 05', region: 'Delhi NCR', sku: 'SKU009', qty: 30, date: '23/9/2026', status: 'DELIVERED', days: 3 },
-                { id: 'ORD-4006', customer: 'Retailer 06', region: 'Mumbai', sku: 'SKU001', qty: 80, date: '24/9/2026', status: 'IN_TRANSIT', days: 3 },
-                { id: 'ORD-4007', customer: 'Retailer 07', region: 'Nagpur', sku: 'SKU013', qty: 150, date: '24/9/2026', status: 'IN_TRANSIT', days: 3 },
-                { id: 'ORD-4008', customer: 'Retailer 08', region: 'Mumbai', sku: 'SKU017', qty: 60, date: '25/9/2026', status: 'SHIPPED', days: 2 },
-                { id: 'ORD-4009', customer: 'Retailer 09', region: 'Delhi NCR', sku: 'SKU005', qty: 120, date: '25/9/2026', status: 'SHIPPED', days: 2 },
-                { id: 'ORD-4010', customer: 'Retailer 10', region: 'Chennai', sku: 'SKU003', qty: 90, date: '25/9/2026', status: 'SHIPPED', days: 2 },
-                { id: 'ORD-4011', customer: 'Retailer 11', region: 'Kolkata', sku: 'SKU011', qty: 45, date: '26/9/2026', status: 'PICKED', days: 1 },
-                { id: 'ORD-4012', customer: 'Retailer 12', region: 'Mumbai', sku: 'SKU001', qty: 200, date: '26/9/2026', status: 'PICKED', days: 1 },
-                { id: 'ORD-4013', customer: 'Retailer 13', region: 'Delhi NCR', sku: 'SKU007', qty: 80, date: '26/9/2026', status: 'PLACED', days: 1 },
-                { id: 'ORD-4014', customer: 'Retailer 14', region: 'Mumbai', sku: 'SKU009', qty: 55, date: '27/9/2026', status: 'PLACED', days: 0 },
-                { id: 'ORD-4015', customer: 'Retailer 15', region: 'Chennai', sku: 'SKU005', qty: 70, date: '27/9/2026', status: 'PLACED', days: 0 }
-            ]
-        };
+    let chart = null;
 
-        // Initialize icons
+    async function loadData() {
+        const live = await CT.load('fulfillment-data', (d) => d.pipeline?.length === 5 && d.orders?.[0]?.status);
+        const d = live || SAMPLE.fulfillment;
+        const m = CT.fulfillment(d);
+        CT.showSource(!!live, live?.as_of || SAMPLE.AS_OF);
+
+        $('kpi-total').textContent = m.total;
+        $('kpi-por').textContent = m.perfectRate + '%';
+        $('kpi-por').className = 'kpi-value ' + (m.perfectRate >= 90 ? 'green' : m.perfectRate >= 80 ? 'amber' : 'red');
+        $('kpi-por-sub').textContent = `${m.perfect} of ${m.delivered} delivered orders`;
+        $('kpi-cycle').textContent = m.cycleDays === null ? '—' : `${m.cycleDays.toFixed(1)} days`;
+        $('kpi-cycle-sub').textContent = `Average of the ${m.cycleSample} delivered orders listed below`;
+        $('kpi-pending').textContent = m.pendingDispatch;
+        $('kpi-pending').className = 'kpi-value ' + (m.pendingDispatch <= 10 ? 'green' : 'amber');
+
+        renderChart(d.pipeline);
+        $('table-body').innerHTML = d.orders.map((o) => `
+            <tr>
+                <td style="font-weight: 500;">${esc(o.id)}</td><td>${esc(o.customer)}</td><td>${esc(o.region)}</td>
+                <td><span style="font-family: monospace; color: var(--muted);">${esc(o.sku)}</span></td>
+                <td>${esc(o.qty)}</td><td>${esc(o.date)}</td>
+                <td><span class="pill ${esc(o.status.toLowerCase())}">${esc(o.status.replace('_', ' '))}</span></td>
+                <td>${esc(o.days)}</td>
+            </tr>`).join('');
+
+        const drop = m.biggestDrop;
+        CT.summary($('ai-text'), live?.ai_narrative, `
+            <p><strong>${m.perfectRate}%</strong> of delivered orders were perfect orders (${m.perfect} of ${m.delivered}).</p><br>
+            <p>The largest gap in the pipeline is between <strong>${esc(drop.from)}</strong> and <strong>${esc(drop.to)}</strong>: ${drop.lost} orders (${drop.pct}%).
+            ${m.pendingDispatch} orders are waiting to be shipped.</p><br>
+            <p><strong>Recommended:</strong> check dispatch capacity first, then clear the oldest unshipped orders.</p>`);
         lucide.createIcons();
+    }
 
-        // Fetch Data
-        async function loadData() {
-            let data = fallbackData;
-            try {
-                const response = await fetch(`${N8N_BASE_URL}/webhook/fulfillment-data?t=` + new Date().getTime());
-                if (response.ok) {
-                    data = await response.json();
-                    document.getElementById('connection-status').classList.remove('disconnected');
-                } else {
-                    document.getElementById('connection-status').classList.add('disconnected');
-                }
-            } catch (err) {
-                console.warn('Failed to fetch from webhook, using fallback data.', err);
-                document.getElementById('connection-status').classList.add('disconnected');
-            }
-
-            renderKPIs(data.kpis);
-            renderChart(data.pipeline);
-            renderTable(data.orders);
-        }
-
-        function renderKPIs(kpis) {
-            document.getElementById('kpi-total').textContent = kpis.totalOrders;
-
-            const porEl = document.getElementById('kpi-por');
-            porEl.textContent = kpis.por + '%';
-            porEl.className = 'kpi-value ' + (kpis.por > 90 ? 'green' : (kpis.por >= 80 ? 'amber' : 'red'));
-
-            document.getElementById('kpi-cycle').innerHTML = `${kpis.cycleTime} <span style="font-size: 14px; font-weight: normal; color: var(--muted);">days</span>`;
-
-            const pendingEl = document.getElementById('kpi-pending');
-            pendingEl.textContent = kpis.pendingDispatch;
-            pendingEl.className = 'kpi-value ' + (kpis.pendingDispatch <= 10 ? 'green' : 'amber');
-        }
-
-        let chartInstance = null;
-        let windowChart = null;
-        function renderChart(pipelineData) {
-            const ctx = document.getElementById('pipelineChart').getContext('2d');
-            
-            if (chartInstance) chartInstance.destroy();
-
-            Chart.defaults.color = savedTheme === 'dark' ? '#7A7670' : '#6B7280';
-            Chart.defaults.font.family = 'Inter';
-
-            const labels = pipelineData.map(d => d.stage);
-            const data = pipelineData.map(d => d.value);
-
-            chartInstance = windowChart = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Orders',
-                        data: data,
-                        backgroundColor: [
-                            'rgba(251, 146, 60, 1)',
-                            'rgba(251, 146, 60, 0.85)',
-                            'rgba(251, 146, 60, 0.7)',
-                            'rgba(251, 146, 60, 0.55)',
-                            'rgba(251, 146, 60, 0.4)'
-                        ],
-                        borderRadius: 6,
-                        borderSkipped: false
-                    }]
+    function renderChart(pipeline) {
+        if (chart) chart.destroy();
+        const values = pipeline.map((s) => s.value);
+        chart = new Chart($('pipelineChart').getContext('2d'), {
+            type: 'bar',
+            data: { labels: pipeline.map((s) => s.stage), datasets: [{ label: 'Orders', data: values, backgroundColor: [1, 0.85, 0.7, 0.55, 0.4].map((o) => `rgba(251, 146, 60, ${o})`), borderRadius: 6, borderSkipped: false }] },
+            options: {
+                indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ({ raw, dataIndex: i }) => i === 0 ? `Orders: ${raw}` : `Orders: ${raw} (-${((1 - raw / values[i - 1]) * 100).toFixed(1)}%)` } }
                 },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    const val = context.raw;
-                                    const index = context.dataIndex;
-                                    if (index === 0) return `Orders: ${val}`;
-                                    const prevVal = data[index - 1];
-                                    const dropOff = ((1 - (val / prevVal)) * 100).toFixed(1);
-                                    return `Orders: ${val} (-${dropOff}%)`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            grid: {
-                                color: savedTheme === 'dark' ? '#232836' : '#D1D5DB'
-                            }
-                        },
-                        y: {
-                            grid: { display: false }
-                        }
-                    }
-                }
-            });
-        }
-
-        function renderTable(orders) {
-            const tbody = document.getElementById('table-body');
-            tbody.innerHTML = '';
-            orders.forEach(order => {
-                const statusClass = order.status.toLowerCase();
-                tbody.innerHTML += `
-                    <tr>
-                        <td style="font-weight: 500;">${order.id}</td>
-                        <td>${order.customer}</td>
-                        <td>${order.region}</td>
-                        <td><span style="font-family: monospace; color: var(--muted);">${order.sku}</span></td>
-                        <td>${order.qty}</td>
-                        <td>${order.date}</td>
-                        <td><span class="pill ${statusClass}">${order.status.replace('_', ' ')}</span></td>
-                        <td>${order.days}</td>
-                    </tr>
-                `;
-            });
-        }
-
-        // Table Sorting
-        let currentSort = { col: null, asc: true };
-        function sortTable(colIndex) {
-            const table = document.getElementById("orders-table");
-            const tbody = table.tBodies[0];
-            const rows = Array.from(tbody.querySelectorAll("tr"));
-            
-            const isAsc = currentSort.col === colIndex ? !currentSort.asc : true;
-            currentSort = { col: colIndex, asc: isAsc };
-
-            rows.sort((a, b) => {
-                const aText = a.cells[colIndex].textContent.trim();
-                const bText = b.cells[colIndex].textContent.trim();
-                
-                // Handle numbers
-                if (!isNaN(aText) && !isNaN(bText)) {
-                    return isAsc ? aText - bText : bText - aText;
-                }
-                
-                return isAsc ? aText.localeCompare(bText) : bText.localeCompare(aText);
-            });
-
-            rows.forEach(row => tbody.appendChild(row));
-        }
-
-        // Run Automation
-        async function runAutomation() {
-            const btn = document.getElementById('btn-run');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<i data-lucide="loader-2" class="spin" width="16" height="16"></i> Running...';
-            lucide.createIcons();
-            
-            try {
-                const runRes = await fetch(`${N8N_BASE_URL}/webhook/run-fulfillment`, {
-                    method: 'POST',
-                    body: JSON.stringify({ action: 'run_fulfillment', timestamp: new Date().toISOString() })
-                });
-                if (!runRes.ok) throw new Error('Backend returned ' + runRes.status);
-                btn.innerHTML = '<i data-lucide="check" width="16" height="16"></i> Success';
-            } catch (err) {
-                btn.innerHTML = '<i data-lucide="x" width="16" height="16"></i> Failed';
+                scales: { x: { grid: { color: CT.css('--line') }, ticks: { color: CT.css('--muted') } }, y: { grid: { display: false }, ticks: { color: CT.css('--muted') } } }
             }
-            
-            lucide.createIcons();
-            setTimeout(() => {
-                btn.innerHTML = originalText;
-                lucide.createIcons();
-            }, 3000);
-        }
+        });
+    }
 
-        // Add spinner css dynamically
-        const style = document.createElement('style');
-        style.textContent = `
-            .spin { animation: spin 1s linear infinite; }
-            @keyframes spin { 100% { transform: rotate(360deg); } }
-        `;
-        document.head.appendChild(style);
+    function sortTable(col) { CT.sortTable('table-body', col); }
+    function runAutomation() { CT.run($('btn-run'), 'run-fulfillment', loadData); }
 
-        // Run on load
-        loadData();
-    </script>
+    lucide.createIcons();
+    loadData();
+</script>
 </body>
 </html>
 

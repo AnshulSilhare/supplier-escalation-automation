@@ -11,6 +11,7 @@
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 <script src="config.js"></script>
 <script src="data/sample.js"></script>
+<script src="js/metrics.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -120,6 +121,30 @@
     *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
   }
 
+  /* ── Layout ── */
+  .page { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
+  .g-kpi, .g-activity, .g-audit, .g-ledger, .g-stages { display: grid; gap: 16px; }
+  .g-kpi { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .g-activity { grid-template-columns: 1fr 1.25fr 1fr; }
+  .g-audit { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .g-ledger { grid-template-columns: minmax(0, 1fr) 350px; gap: 24px; }
+  .g-stages { grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 1100px) {
+    .g-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .g-ledger, .g-activity { grid-template-columns: minmax(0, 1fr); }
+    .g-audit, .g-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .page { padding: 0 12px; }
+    .g-kpi, .g-audit, .g-stages { grid-template-columns: minmax(0, 1fr); }
+    #main-header { position: static !important; }
+    #main-header > div { flex-wrap: wrap; }
+    #sync-timer { min-width: 0 !important; text-align: left !important; }
+    #toast-container { left: 12px; right: 12px !important; bottom: 12px !important; width: auto !important; }
+    #search-input { width: 100% !important; }
+    #intelligence-panel { height: auto !important; }
+  }
+
   /* ── Clickable PO ── */
   .po-link { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
   .po-link:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -173,6 +198,7 @@
       <div style="display:flex;gap:8px;font-size:13px;align-items:center;"><span style="color:var(--muted);min-width:40px;">Status:</span><span id="email-status-badge"></span></div>
     </div>
     <div id="email-body" style="padding:24px;overflow-y:auto;flex:1;font-size:14px;line-height:1.8;white-space:pre-wrap;font-family:var(--font);color:var(--ink);"></div>
+    <div id="email-modal-footer" style="display:none;padding:14px 24px;border-top:1px solid var(--line);flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:var(--surface2);border-radius:0 0 var(--radius) var(--radius);"></div>
   </div>
 </div>
 
@@ -191,7 +217,7 @@
 </div>
 
 <!-- ════════════════════════════ MAIN LAYOUT ════════════════════════════ -->
-<div style="max-width:1440px;margin:0 auto;padding:0 24px;">
+<div class="page">
 
   <!-- ──── STICKY HEADER ──── -->
   <header id="main-header" style="position:sticky;top:0;z-index:30;padding:16px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:var(--bg);transition:background 0.4s;">
@@ -221,7 +247,7 @@
   <main style="padding:20px 0 40px;display:flex;flex-direction:column;gap:24px;">
 
     <!-- ──── KPI CARDS ──── -->
-    <section id="kpi-container" style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px;">
+    <section id="kpi-container" class="g-kpi">
       <div class="glass-card" style="grid-column:1/-1;padding:20px;font-size:14px;color:var(--muted);">Loading intelligence data…</div>
     </section>
 
@@ -239,7 +265,7 @@
         </div>
 
         <!-- 3-Column Enterprise Matrix -->
-        <div style="display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:16px;">
+        <div class="g-activity">
           
           <!-- Column 1: Classification Chart & Pills -->
           <div style="background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;">
@@ -310,7 +336,7 @@
             <h3 style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin:0;">Latest Audit Entry per PO</h3>
             <span style="font-size:11px;color:var(--muted);">Audit log</span>
           </div>
-          <div id="recent-approvals-container" style="display:grid;grid-template-columns:repeat(5, 1fr);gap:8px;">
+          <div id="recent-approvals-container" class="g-audit">
             <div style="font-size:12px;color:var(--muted);font-style:italic;">Waiting for approval logs…</div>
           </div>
         </div>
@@ -318,7 +344,7 @@
     </section>
 
     <!-- ──── LEDGER + INTELLIGENCE ──── -->
-    <div style="display:grid;grid-template-columns:1fr 350px;gap:24px;">
+    <div class="g-ledger">
 
       <!-- PO Ledger -->
       <section class="glass-card" style="display:flex;flex-direction:column;max-height:640px;overflow:hidden;">
@@ -330,7 +356,7 @@
             </button>
             <div style="position:relative;">
               <i data-lucide="search" style="width:14px;height:14px;position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;"></i>
-              <input type="text" id="search-input" placeholder="Search supplier or SKU…" style="background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:7px 12px 7px 32px;font-size:13px;width:220px;color:var(--ink);font-family:var(--font);transition:border-color 0.15s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--line)'" />
+              <input type="text" id="search-input" placeholder="Search PO, supplier or SKU…" style="background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:7px 12px 7px 32px;font-size:13px;width:220px;color:var(--ink);font-family:var(--font);transition:border-color 0.15s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--line)'" />
             </div>
           </div>
         </div>
@@ -419,7 +445,7 @@
   let asOf = SAMPLE.AS_OF;   // YYYY-MM-DD. Replaced by the backend's own date when it sends one.
 
   let poData=[], auditLog=null, isLiveData=false, sampleLoaded=false, lastSynced='', lastAuditLogLength=0;
-  let currentSort={column:'Expected_Date',direction:'asc'};
+  let currentSort={column:'risk_score',direction:'desc'};
   let primarySupplier='',primaryPO='',primarySKU='',runnerUpSupplier='N/A';
   let activityChartInst=null, approvalChartInst=null;
   let secondsToSync=300, syncInterval=null;
@@ -429,17 +455,9 @@
   // ════════════════════════════ THEME ════════════════════════════
   
 
-  function updateThemeIcon() {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const icon = $('theme-icon');
-    if (icon) icon.setAttribute('data-lucide', isDark ? 'moon' : 'sun');
-    lucide.createIcons();
-  }
-
   function loadTheme() {
-    const saved = localStorage.getItem('theme') || 'dark';
+    const saved = localStorage.getItem('sc-theme') || 'dark';
     document.documentElement.setAttribute('data-theme', saved);
-    updateThemeIcon();
   }
 
   // ════════════════════════════ COLLAPSIBLE SECTIONS ════════════════════════════
@@ -449,67 +467,9 @@
     content.classList.toggle('collapsed');
   }
 
-  // ════════════════════════════ DATE & RUNWAY ════════════════════════════
-  function parseExpectedDate(str) {
-    if (!str) return null;
-    const parts = String(str).split('/');
-    if (parts.length === 3) {
-      const d=parseInt(parts[0],10),m=parseInt(parts[1],10),y=parseInt(parts[2],10);
-      if (!isNaN(d)&&!isNaN(m)&&!isNaN(y)) return new Date(y,m-1,d);
-    }
-    const fb = new Date(str);
-    return isNaN(fb) ? null : fb;
-  }
-
-  // The only place where the 6 criteria, risk score, risk level and approval state are worked out.
-  // Cards, charts, table and pop-ups all read these results, so they cannot disagree.
-  const RULES = { RUNWAY_DAYS: 2, OTD_MIN: 85, FILL_MIN: 90 };
-  const dayStart = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-
-  function parseDay(str) {   // 'YYYY-MM-DD' read as a calendar day, same in every time zone
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(str || ''));
-    return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) : (parseExpectedDate(str) ? dayStart(parseExpectedDate(str)) : null);
-  }
-
-  function evaluatePO(po) {
-    const num = (v, fallback) => { const n = parseFloat(v); return isNaN(n) ? fallback : n; };
-    const qty = num(po.Qty, 0);
-    const delivered = num(po.Delivered_Qty, 0);
-    const due = parseDay(po.Expected_Date);
-    po.Fill_Rate = qty > 0 ? Math.round(delivered / qty * 1000) / 10 : 100;
-    po._undelivered = Math.max(0, qty - delivered);
-    po._runway = num(po.Inventory_Days, null);
-    po._otd = num(po.Supplier_OTD, null);
-    const c = po._criteria = {
-      overdue: due !== null && due < parseDay(asOf) && delivered < qty,
-      asn: (po.ASN_Status || '').trim().toLowerCase() === 'pending',
-      runway: po._runway !== null && po._runway < RULES.RUNWAY_DAYS,
-      otd: po._otd !== null && po._otd < RULES.OTD_MIN,
-      fill: po.Fill_Rate < RULES.FILL_MIN,
-      critical: (po.Material_Criticality || '').trim().toLowerCase() === 'high',
-    };
-    po._failed = [
-      c.overdue && 'Overdue Delivery Date',
-      c.asn && 'Pending ASN',
-      c.runway && `Critical Runway (${po._runway.toFixed(1)}d < 2.0d)`,
-      c.otd && `Historical OTD Shortfall (${po._otd.toFixed(1)}% < 85%)`,
-      c.fill && `Fill Rate Shortfall (${po.Fill_Rate.toFixed(1)}% < 90%)`,
-      c.critical && 'High Material Criticality',
-    ].filter(Boolean);
-    po.risk_score = po._failed.length;
-    po.risk_level = (po.risk_score >= 4 || (c.runway && c.asn)) ? 'ESCALATE' : po.risk_score >= 2 ? 'FOLLOW_UP' : 'NORMAL';
-  }
-
-  // Where an escalated PO stands: APPROVED, DECLINED or PENDING. Empty for a NORMAL PO.
-  function approvalState(po) {
-    if (po.risk_level === 'NORMAL') return '';
-    const text = `${po.Approval_State || ''} ${po.Last_Action || ''}`.toLowerCase();
-    if (/declined/.test(text)) return 'DECLINED';
-    if (/approved|sent/.test(text)) return 'APPROVED';
-    return 'PENDING';
-  }
-
-  const byRisk = (a, b) => (b.risk_score - a.risk_score) || ((a._runway ?? 99) - (b._runway ?? 99));
+  // ════════════════════════════ SHARED RULES ════════════════════════════
+  // The 6 criteria, risk level and approval state are worked out in js/metrics.js
+  const { esc, approvalState, byRisk } = CT;
 
   // ════════════════════════════ TRIGGER AUTOMATION ════════════════════════════
   async function triggerAutomation() {
@@ -532,7 +492,7 @@
         showToast('Warning','Webhook responded with an error.','warn');
       }
     } catch(e) {
-      showToast('Error','Cannot connect to n8n webhook.','critical');
+      showToast('Nothing was run','The backend is offline. This page shows sample data.','warn');
     } finally {
       setTimeout(()=>{
         btn.innerHTML = original; btn.disabled = false;
@@ -570,7 +530,7 @@
           lastSynced = json.last_synced || new Date().toLocaleString();
           isLiveData = true;
           sampleLoaded = false;
-          poData.forEach(evaluatePO);
+          poData.forEach(po => CT.evaluatePO(po, asOf));
           if (json.risk_brief) {
             mdText = json.risk_brief.Brief_Content || json.risk_brief.Output || json.risk_brief.Markdown || '';
             parseMD(mdText, json.risk_brief.Supplier_Name || 'Unknown');
@@ -587,7 +547,7 @@
           auditLog = clone(SAMPLE.escalation.audit_log);
           showToast('Sample data', `Backend is offline. Showing ${poData.length} sample POs.`, 'warn');
         }
-        poData.forEach(evaluatePO);
+        poData.forEach(po => CT.evaluatePO(po, asOf));
         parseMD(SAMPLE.escalation.risk_brief.Brief_Content, SAMPLE.escalation.risk_brief.Supplier_Name);
       }
       updateProvenance();
@@ -595,7 +555,7 @@
       if (auditLog && Array.isArray(auditLog)) { renderActivityPanel(); checkForNewEscalations(); }
     } catch(e) {
       console.error(e);
-      $('kpi-container').innerHTML = `<div class="glass-card" style="grid-column:1/-1;padding:20px;color:var(--critical);">Initialization error: ${e.message}</div>`;
+      $('kpi-container').innerHTML = `<div class="glass-card" style="grid-column:1/-1;padding:20px;color:var(--critical);">Initialization error: ${esc(e.message)}</div>`;
     }
   }
 
@@ -613,16 +573,16 @@
   // ════════════════════════════ TOASTS ════════════════════════════
   function showToast(title, message, tone='warn') {
     const c = $('toast-container');
-    const colors = {critical:'var(--critical)',ok:'var(--ok)',warn:'var(--warn)'};
-    const icons = {critical:'alert-triangle',ok:'check-circle',warn:'alert-circle'};
+    const colors = {critical:'var(--critical)',ok:'var(--ok)',warn:'var(--warn)',info:'var(--accent)'};
+    const icons = {critical:'alert-triangle',ok:'check-circle',warn:'alert-circle',info:'info'};
     const t = document.createElement('div');
     t.style.cssText = `background:var(--surface);border:1px solid var(--line);border-left:4px solid ${colors[tone]||colors.warn};border-radius:10px;padding:14px 16px;position:relative;animation:toastIn 0.3s ease-out;box-shadow:var(--shadow);`;
     t.innerHTML = `
       <div style="display:flex;align-items:start;gap:10px;">
         <i data-lucide="${icons[tone]||icons.warn}" style="width:16px;height:16px;color:${colors[tone]};flex-shrink:0;margin-top:1px;"></i>
         <div style="flex:1;min-width:0;">
-          <div style="font-size:13px;font-weight:600;">${title}</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5;">${message}</div>
+          <div style="font-size:13px;font-weight:600;">${esc(title)}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5;">${esc(message)}</div>
         </div>
         <button onclick="this.closest('div[style]').remove()" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:2px;flex-shrink:0;"><i data-lucide="x" style="width:14px;height:14px;"></i></button>
       </div>
@@ -658,7 +618,7 @@
     } else {
       const logs = auditLog.filter(l => l.PO_Number == poNumber);
       if (logs.length === 0) {
-        body.innerHTML = `<p style="font-size:13px;color:var(--muted);">No events for PO ${poNumber}.</p>`;
+        body.innerHTML = `<p style="font-size:13px;color:var(--muted);">No events for PO ${esc(poNumber)}.</p>`;
       } else {
         const colors = {ESCALATE:'var(--critical)',FOLLOW_UP:'var(--warn)',NORMAL:'var(--ok)'};
         let html = '<div style="display:flex;flex-direction:column;gap:12px;">';
@@ -672,13 +632,13 @@
           html += `
             <div style="border:1px solid var(--line);border-radius:10px;padding:14px;border-left:3px solid ${color};">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span style="font-size:12px;font-weight:700;color:${color};text-transform:uppercase;">${action}</span>
-                <span style="font-size:11px;color:var(--muted);" class="tnum">${date}</span>
+                <span style="font-size:12px;font-weight:700;color:${color};text-transform:uppercase;">${esc(action)}</span>
+                <span style="font-size:11px;color:var(--muted);" class="tnum">${esc(date)}</span>
               </div>
-              <p style="font-size:13px;line-height:1.6;margin-bottom:8px;"><strong>${log.Supplier_Name||'Supplier'}</strong>: ${log.Action_Taken||'Scored against the 6 risk criteria'}</p>
-              ${log.Notes ? `<p style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px;"><em>${log.Notes}</em></p>` : ''}
-              ${action!=='NORMAL' ? `<div style="border-top:1px solid var(--line);padding-top:8px;display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--muted);">Human review</span><span style="font-weight:600;">${displayStatus}</span></div>` : ''}
-              ${log.Drafted_Email ? `<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px;"><button onclick="openEmailFromLog(${JSON.stringify(log).replace(/"/g,'&quot;')})" style="font-size:12px;font-weight:500;color:var(--accent);background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:4px;"><i data-lucide="mail" style="width:13px;height:13px;"></i> View drafted email</button></div>` : ''}
+              <p style="font-size:13px;line-height:1.6;margin-bottom:8px;"><strong>${esc(log.Supplier_Name||'Supplier')}</strong>: ${esc(log.Action_Taken||'Scored against the 6 risk criteria')}</p>
+              ${log.Notes ? `<p style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px;"><em>${esc(log.Notes)}</em></p>` : ''}
+              ${action!=='NORMAL' ? `<div style="border-top:1px solid var(--line);padding-top:8px;display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--muted);">Human review</span><span style="font-weight:600;">${esc(displayStatus)}</span></div>` : ''}
+              ${log.Drafted_Email ? `<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px;"><button data-act="log-email" data-log="${auditLog.indexOf(log)}" style="font-size:12px;font-weight:500;color:var(--accent);background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:4px;"><i data-lucide="mail" style="width:13px;height:13px;"></i> View drafted email</button></div>` : ''}
             </div>`;
         });
         html += '</div>';
@@ -724,33 +684,28 @@
     // Status badge: strictly reflect whether approved/sent or pending review
     const state = approvalState(po), isSent = state === 'APPROVED';
     const sentText = po._demo_decision ? 'Approved in this demo. No email was sent' : isLiveData ? 'Approved, email sent' : 'Approved, email sent (sample record)';
-    let badgeColor = isSent ? 'var(--ok)' : 'var(--warn)';
+    let badgeColor = isSent ? 'var(--ok)' : state === 'DECLINED' ? 'var(--critical)' : 'var(--warn)';
     let badgeText = isSent ? sentText : state === 'DECLINED' ? 'Declined' : 'Pending Human Approval (Draft Ready)';
-    let badgeIcon = isSent ? 'check-circle' : 'clock';
+    let badgeIcon = isSent ? 'check-circle' : state === 'DECLINED' ? 'x-circle' : 'clock';
     $('email-status-badge').innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:${badgeColor};background:${badgeColor}15;padding:3px 10px;border-radius:20px;"><i data-lucide="${badgeIcon}" style="width:12px;height:12px;"></i> ${badgeText}</span>`;
 
-    // Ensure modal footer with live Approve & Dispatch action
-    let footerEl = $('email-modal-footer');
-    if (!footerEl) {
-      footerEl = document.createElement('div');
-      footerEl.id = 'email-modal-footer';
-      footerEl.style.cssText = 'padding:14px 24px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border-radius:0 0 var(--radius) var(--radius);';
-      $('email-modal').querySelector('div').appendChild(footerEl);
-    }
+    const footerEl = $('email-modal-footer');
+    footerEl.style.display = 'flex';
 
-    if (isSent) {
+    if (state !== 'PENDING') {
       footerEl.innerHTML = `
-        <span style="font-size:12px;color:var(--ok);font-weight:600;display:flex;align-items:center;gap:5px;">
-          <i data-lucide="check-check" style="width:14px;height:14px;"></i> ${sentText}
+        <span style="font-size:12px;color:${badgeColor};font-weight:600;display:flex;align-items:center;gap:5px;">
+          <i data-lucide="${badgeIcon}" style="width:14px;height:14px;"></i> ${isSent ? sentText : 'Declined. No email was sent'}
         </span>
         <button onclick="closeEmailModal()" style="background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;">Close</button>
       `;
     } else {
       footerEl.innerHTML = `
-        <span style="font-size:12px;color:var(--muted);">${isLiveData ? 'Read the draft before it goes to the supplier' : 'Demo: approving here does not send an email'}</span>
+        <span style="font-size:12px;color:var(--muted);">${isLiveData ? 'Read the draft before it goes to the supplier' : 'Demo: nothing is sent from here'}</span>
         <div style="display:flex;gap:8px;">
           <button onclick="closeEmailModal()" style="background:none;border:1px solid var(--line);color:var(--muted);padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;">Cancel</button>
-          <button onclick="submitDecision('${po.PO_Number}','APPROVED');closeEmailModal();" style="background:var(--ok);border:none;color:#fff;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;">
+          <button data-act="decide" data-po="${esc(po.PO_Number)}" data-decision="DECLINED" style="background:none;border:1px solid var(--critical);color:var(--critical);padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">Decline</button>
+          <button data-act="decide" data-po="${esc(po.PO_Number)}" data-decision="APPROVED" style="background:var(--ok);border:none;color:#fff;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;">
             <i data-lucide="send" style="width:12px;height:12px;"></i> ${isLiveData ? 'Approve & Send Email' : 'Approve (demo)'}
           </button>
         </div>
@@ -762,6 +717,7 @@
   }
 
   function openEmailFromLog(log) {
+    $('email-modal-footer').style.display = 'none';   // read only: decisions are made from the PO row
     $('email-modal-title').textContent = `Email · PO ${log.PO_Number}`;
     $('email-modal-subtitle').textContent = 'Email draft';
     const po = poData.find(p => p.PO_Number == log.PO_Number);
@@ -776,8 +732,24 @@
   function closeEmailModal() { $('email-modal').classList.remove('open'); }
 
   document.addEventListener('keydown', e => {
-    if (e.key==='Escape') { closeAuditModal(); closeEmailModal(); }
+    if (e.key==='Escape') { closeAuditModal(); closeEmailModal(); closeWorkflowModal(); }
   });
+
+  // One click handler for all buttons built from sheet rows. Values travel in data- attributes, never as code.
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const { act, po, decision, log } = el.dataset;
+    if (act === 'audit') openAuditModal(po);
+    if (act === 'email') openEmailModal(po);
+    if (act === 'log-email') openEmailFromLog(auditLog[log]);
+    if (act === 'decide') { closeEmailModal(); submitDecision(po, decision); }
+  });
+
+  async function copyCommand() {
+    try { await navigator.clipboard.writeText('npx n8n'); showToast('Copied', 'Run npx n8n in a terminal to open the canvas.', 'info'); }
+    catch (_) { showToast('Not copied', 'The browser blocked it. Type this in a terminal: npx n8n', 'warn'); }
+  }
 
   // ════════════════════════════ HARDENED SUBMIT DECISION (IDEMPOTENT & HONEST) ════════════════════════════
   const _decisionKeys = new Map();   // "po|decision" -> idempotency key (reused on retry)
@@ -900,7 +872,7 @@
     if (si === -1) return null;
     const sc = si + startTitle.length;
     let content = endTitle ? (()=>{ const ei=md.indexOf(endTitle,sc); return ei!==-1?md.substring(sc,ei):md.substring(sc); })() : md.substring(sc);
-    content = content.trim();
+    content = esc(content.trim());
     if (!content || content.toUpperCase()==='N/A') return '';
     if (content.includes('- ')||content.match(/^\d+\./m)) {
       return content.split('\n').filter(l=>l.trim().startsWith('-')||l.trim().match(/^\d+\./)).map(item=>{
@@ -926,7 +898,7 @@
     if (!i) i=extractSection(md,'### Operational Inferences','### Prescribed Countermeasures');
     let u=extractSection(md,'### Operational Unknowns','### Prescribed Countermeasures');
     let c=extractSection(md,'### Prescribed Countermeasures',null);
-    if (f===null&&i===null&&c===null) f=`<li style="line-height:1.7;">${md.trim()}</li>`;
+    if (f===null&&i===null&&c===null) f=`<li style="line-height:1.7;">${esc(md.trim())}</li>`;
 
     $('facts-list').innerHTML=f||empty;
     $('inferences-list').innerHTML=i||empty;
@@ -956,19 +928,17 @@
 
   // ════════════════════════════ RENDER DASHBOARD (KPIs) ════════════════════════════
   function renderDashboard() {
-    const criticalCount=poData.filter(po=>po._criteria.runway).length;
+    const m=CT.escalation(poData, UNIT_COSTS);
     const hPO=poData.find(po=>po.PO_Number==primaryPO)||{};
     const hDays=hPO._runway!=null?hPO._runway.toFixed(1):'—';
-    const escalated=poData.filter(po=>po.risk_level==='ESCALATE');
-    const valueAtRisk=escalated.reduce((sum,po)=>sum+po._undelivered*(UNIT_COSTS[po.SKU]||0),0);
     const fmtINR=n=>n>=1e7?`₹${(n/1e7).toFixed(2)} Cr`:n>=1e5?`₹${(n/1e5).toFixed(2)}L`:`₹${n.toLocaleString('en-IN')}`;
 
     const kpis = [
-      { icon:'package', label:'Total Active POs', value:poData.length, sub:'Checked against 6 criteria', color:'var(--accent)', bg:'var(--accent-soft)' },
-      { icon:'alert-triangle', label:'Critical Runway', value:criticalCount, sub:'POs with under 2 days of stock', color:'var(--critical)', bg:'var(--critical-soft)' },
+      { icon:'package', label:'Total Active POs', value:m.total, sub:'Checked against 6 criteria', color:'var(--accent)', bg:'var(--accent-soft)' },
+      { icon:'alert-triangle', label:'Critical Runway', value:m.criticalRunway, sub:'POs with under 2 days of stock', color:'var(--critical)', bg:'var(--critical-soft)' },
       { icon:'shield-alert', label:'Disrupted Supplier', value:primarySupplier, sub:'From latest risk brief', color:'var(--warn)', bg:'var(--warn-soft)', isText:true },
       { icon:'target', label:'Highest Risk SKU', value:primarySKU, sub:`${hDays} days of stock left`, color:'var(--critical)', bg:'var(--critical-soft)', isText:true },
-      { icon:'trending-up', label:'Value at Stake', value:fmtINR(valueAtRisk), sub:'Undelivered goods in escalated POs', color:'var(--critical)', bg:'var(--critical-soft)' },
+      { icon:'trending-up', label:'Value at Stake', value:fmtINR(m.valueAtStake), sub:'Undelivered goods in escalated POs', color:'var(--critical)', bg:'var(--critical-soft)' },
     ];
 
     $('kpi-container').innerHTML = kpis.map((k,idx) => `
@@ -976,7 +946,7 @@
         <div class="kpi-icon" style="background:${k.bg};"><i data-lucide="${k.icon}" style="width:18px;height:18px;color:${k.color};"></i></div>
         <div style="min-width:0;">
           <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:4px;">${k.label}</div>
-          <div style="font-weight:800;font-size:${k.isText?'16px':'26px'};letter-spacing:-0.5px;${k.isText?'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;':''}" class="tnum" title="${k.value}">${k.value}</div>
+          <div style="font-weight:800;font-size:${k.isText?'16px':'26px'};letter-spacing:-0.5px;${k.isText?'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;':''}" class="tnum" title="${esc(k.value)}">${esc(k.value)}</div>
           ${k.sub?`<div style="font-size:11px;color:var(--muted);margin-top:4px;">${k.sub}</div>`:''}
         </div>
       </div>
@@ -988,23 +958,18 @@
 
   // ════════════════════════════ RENDER TABLE ════════════════════════════
   function renderTable() {
-    const q=($('search-input').value||'').toLowerCase();
-    let filtered=poData.filter(po=>(po.Supplier_Name||'').toLowerCase().includes(q)||(po.SKU||'').toLowerCase().includes(q));
+    const q=($('search-input').value||'').trim().toLowerCase();
+    let filtered=poData.filter(po=>[po.PO_Number,po.Supplier_Name,po.SKU].some(v=>String(v??'').toLowerCase().includes(q)));
 
     filtered.sort((a,b)=>{
+      if (currentSort.column === 'risk_score') return currentSort.direction === 'desc' ? byRisk(a,b) : byRisk(b,a);
       let vA, vB;
-      if (currentSort.column === 'Expected_Date') {
-        vA = parseExpectedDate(a.Expected_Date)?.getTime() ?? Infinity;
-        vB = parseExpectedDate(b.Expected_Date)?.getTime() ?? Infinity;
-      } else if (currentSort.column === 'Inventory_Days' || currentSort.column === 'RUNWAY') {
+      if (currentSort.column === 'Inventory_Days' || currentSort.column === 'RUNWAY') {
         vA = a._runway ?? Infinity;
         vB = b._runway ?? Infinity;
       } else if (currentSort.column === 'Fill_Rate') {
         vA = parseFloat(a.Fill_Rate != null ? a.Fill_Rate : 0);
         vB = parseFloat(b.Fill_Rate != null ? b.Fill_Rate : 0);
-      } else if (currentSort.column === 'risk_score') {
-        vA = parseFloat(a.risk_score != null ? a.risk_score : 0);
-        vB = parseFloat(b.risk_score != null ? b.risk_score : 0);
       } else if (currentSort.column === 'Supplier_OTD') {
         vA = parseFloat(a.Supplier_OTD != null ? a.Supplier_OTD : 0);
         vB = parseFloat(b.Supplier_OTD != null ? b.Supplier_OTD : 0);
@@ -1041,7 +1006,7 @@
       const scoreColor = riskScore >= 4 ? 'var(--critical)' : (riskScore >= 2 ? 'var(--warn)' : 'var(--ok)');
       const scoreBg = riskScore >= 4 ? 'var(--critical-soft)' : (riskScore >= 2 ? 'var(--warn-soft)' : 'var(--ok-soft)');
       const scoreTitle = failed.length > 0 ? `Failed Criteria: ${failed.join(', ')}` : 'All 6 Risk Criteria Passed';
-      const scorePill = `<span title="${scoreTitle}" style="display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700;background:${scoreBg};color:${scoreColor};border:1px solid ${scoreColor};cursor:help;">${riskScore}/6</span>`;
+      const scorePill = `<span title="${esc(scoreTitle)}" style="display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700;background:${scoreBg};color:${scoreColor};border:1px solid ${scoreColor};cursor:help;">${riskScore}/6</span>`;
 
       // Runway styling
       const rwStyle = po._criteria.runway ? 'color:var(--critical);font-weight:700;' : 'color:var(--muted);';
@@ -1058,26 +1023,26 @@
       let actionCell = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">`;
       
       if (riskLevel === 'ESCALATE' || riskLevel === 'FOLLOW_UP') {
-        actionCell += `<button onclick="event.stopPropagation();openEmailModal('${po.PO_Number}')" style="font-size:11px;font-weight:600;background:none;color:var(--accent);border:1px solid var(--accent);padding:4px 8px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all 0.15s;" onmouseenter="this.style.background='var(--accent-soft)'" onmouseleave="this.style.background='none'"><i data-lucide="mail" style="width:12px;height:12px;"></i> View Escalation</button>`;
+        actionCell += `<button data-act="email" data-po="${esc(po.PO_Number)}" style="font-size:11px;font-weight:600;background:none;color:var(--accent);border:1px solid var(--accent);padding:4px 8px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all 0.15s;" onmouseenter="this.style.background='var(--accent-soft)'" onmouseleave="this.style.background='none'"><i data-lucide="mail" style="width:12px;height:12px;"></i> View Escalation</button>`;
         if (state === 'DECLINED') {
           actionCell += `<span style="font-size:11px;font-weight:700;color:var(--critical);background:var(--critical-soft);padding:3px 8px;border-radius:6px;">Declined</span>`;
         } else if (state === 'APPROVED') {
           actionCell += `<span style="font-size:11px;font-weight:700;color:var(--ok);background:var(--ok-soft);padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:3px;border:1px solid rgba(34,197,94,0.3);"><i data-lucide="check" style="width:11px;height:11px;"></i> Approved</span>`;
         } else {
-          actionCell += `<button id="btn-APPROVED-${po.PO_Number}" onclick="event.stopPropagation();submitDecision('${po.PO_Number}','APPROVED')" style="font-size:11px;font-weight:600;background:var(--ok);color:#fff;border:none;padding:4px 8px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:3px;transition:opacity 0.15s;" onmouseenter="this.style.opacity='0.85'" onmouseleave="this.style.opacity='1'"><i data-lucide="send" style="width:11px;height:11px;"></i> Approve</button>`;
+          actionCell += `<button id="btn-APPROVED-${esc(po.PO_Number)}" data-act="decide" data-po="${esc(po.PO_Number)}" data-decision="APPROVED" style="font-size:11px;font-weight:600;background:var(--ok);color:#fff;border:none;padding:4px 8px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:3px;transition:opacity 0.15s;" onmouseenter="this.style.opacity='0.85'" onmouseleave="this.style.opacity='1'"><i data-lucide="send" style="width:11px;height:11px;"></i> Approve</button><button id="btn-DECLINED-${esc(po.PO_Number)}" data-act="decide" data-po="${esc(po.PO_Number)}" data-decision="DECLINED" style="font-size:11px;font-weight:600;background:none;color:var(--critical);border:1px solid var(--critical);padding:3px 8px;border-radius:6px;cursor:pointer;">Decline</button>`;
         }
       } else {
         actionCell += `<span style="font-size:11px;font-weight:600;color:var(--ok);background:var(--ok-soft);padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;border:1px solid rgba(34,197,94,0.25);"><i data-lucide="shield-check" style="width:12px;height:12px;"></i> Auto-Passed</span>`;
       }
       
-      actionCell += `<button onclick="event.stopPropagation();openAuditModal('${po.PO_Number}')" style="font-size:11px;font-weight:500;background:none;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:3px;" onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="this.style.borderColor='var(--line)'" title="View Audit Trail"><i data-lucide="history" style="width:12px;height:12px;"></i></button>`;
+      actionCell += `<button data-act="audit" data-po="${esc(po.PO_Number)}" style="font-size:11px;font-weight:500;background:none;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:3px;" onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="this.style.borderColor='var(--line)'" title="View Audit Trail"><i data-lucide="history" style="width:12px;height:12px;"></i></button>`;
       actionCell += `</div>`;
 
       return `
-        <tr class="table-row ${isHighest ? 'highest' : ''}" style="border-bottom:1px solid var(--line);cursor:pointer;" onclick="openAuditModal('${po.PO_Number}')">
-          <td style="padding:8px 8px;white-space:nowrap;"><span class="po-link tnum">${po.PO_Number || ''}</span></td>
-          <td style="padding:8px 8px;white-space:nowrap;font-weight:600;">${po.Supplier_Name || ''}</td>
-          <td style="padding:8px 8px;white-space:nowrap;color:var(--muted);">${po.SKU || ''}</td>
+        <tr class="table-row ${isHighest ? 'highest' : ''}" style="border-bottom:1px solid var(--line);cursor:pointer;" data-act="audit" data-po="${esc(po.PO_Number)}">
+          <td style="padding:8px 8px;white-space:nowrap;"><span class="po-link tnum">${esc(po.PO_Number)}</span></td>
+          <td style="padding:8px 8px;white-space:nowrap;font-weight:600;">${esc(po.Supplier_Name)}</td>
+          <td style="padding:8px 8px;white-space:nowrap;color:var(--muted);">${esc(po.SKU)}</td>
           <td style="padding:8px 8px;white-space:nowrap;text-align:right;${rwStyle}" class="tnum">${rwText}</td>
           <td style="padding:8px 8px;white-space:nowrap;text-align:right;${otdStyle}" class="tnum">${otd.toFixed(1)}%</td>
           <td style="padding:8px 8px;white-space:nowrap;text-align:right;${fillStyle}" class="tnum">${fillRate.toFixed(1)}%</td>
@@ -1085,7 +1050,7 @@
           <td style="padding:8px 8px;white-space:nowrap;text-align:center;">${badge}</td>
           <td style="padding:8px 8px;white-space:nowrap;" >${actionCell}</td>
         </tr>`;
-    }).join('');
+    }).join('') || '<tr><td colspan="9" style="padding:32px;text-align:center;color:var(--muted);">No PO matches this search.</td></tr>';
 
     lucide.createIcons();
   }
@@ -1093,19 +1058,11 @@
   // ════════════════════════════ RENDER ACTIVITY PANEL ════════════════════════════
     function renderActivityPanel() {
     $('activity-panel').style.display='block';
-    const cls={NORMAL:0,FOLLOW_UP:0,ESCALATE:0};
-    let actionable=0, approved=0, pending=0;
-
-    // Counted from the PO rows, the same rows as the table below
-    poData.forEach(po=>{
-      cls[po.risk_level]++;
-      const state=approvalState(po);
-      if (state) actionable++;
-      if (state==='APPROVED') approved++;
-      if (state==='PENDING') pending++;
-    });
-    $('stat-approved-count').textContent = approved;
-    $('stat-pending-count').textContent = pending;
+    const m=CT.escalation(poData, UNIT_COSTS);
+    const cls={NORMAL:m.normal,FOLLOW_UP:m.followUp,ESCALATE:m.escalated};
+    const approved=m.approved, actionable=m.approved+m.pending+m.declined;
+    $('stat-approved-count').textContent = m.approved;
+    $('stat-pending-count').textContent = m.pending;
 
     // Update classification count pills
     if ($('stat-normal-count')) $('stat-normal-count').textContent = cls.NORMAL;
@@ -1114,16 +1071,15 @@
 
     // Calculate 6 Criteria Frequencies across poData
     const total = poData.length || 1;
-    const hits = (key) => poData.filter(po => po._criteria[key]).length;
     $('criteria-cohort').textContent = `${poData.length} POs`;
 
     const criteriaList = [
-      { name: 'Overdue Delivery Date', count: hits('overdue'), color: 'var(--critical)' },
-      { name: 'Pending ASN Status', count: hits('asn'), color: 'var(--warn)' },
-      { name: 'Critical Runway (< 2.0d)', count: hits('runway'), color: 'var(--critical)' },
-      { name: 'Historical OTD Shortfall (< 85%)', count: hits('otd'), color: 'var(--warn)' },
-      { name: 'Fill Rate Shortfall (< 90%)', count: hits('fill'), color: 'var(--critical)' },
-      { name: 'High Material Criticality', count: hits('critical'), color: 'var(--accent)' }
+      { name: 'Overdue Delivery Date', count: m.hits.overdue, color: 'var(--critical)' },
+      { name: 'Pending ASN Status', count: m.hits.asn, color: 'var(--warn)' },
+      { name: 'Critical Runway (< 2.0d)', count: m.hits.runway, color: 'var(--critical)' },
+      { name: 'Historical OTD Shortfall (< 85%)', count: m.hits.otd, color: 'var(--warn)' },
+      { name: 'Fill Rate Shortfall (< 90%)', count: m.hits.fill, color: 'var(--critical)' },
+      { name: 'High Material Criticality', count: m.hits.critical, color: 'var(--accent)' }
     ];
 
     if ($('criteria-bars-container')) {
@@ -1196,12 +1152,12 @@
           return `
             <div style="border:1px solid var(--line);border-left:3px solid ${borderColor};border-radius:6px;padding:8px 10px;font-size:11px;display:flex;flex-direction:column;gap:3px;background:var(--surface);">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-weight:700;color:var(--ink);">${sn}</span>
-                <span style="font-size:9.5px;font-weight:700;color:${borderColor};padding:1px 6px;border-radius:10px;background:var(--surface2);">${label}</span>
+                <span style="font-weight:700;color:var(--ink);">${esc(sn)}</span>
+                <span style="font-size:9.5px;font-weight:700;color:${borderColor};padding:1px 6px;border-radius:10px;background:var(--surface2);">${esc(label)}</span>
               </div>
               <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:10px;">
-                <span>PO ${log.PO_Number}</span>
-                <span>${(log.Timestamp||'').split('T')[0] || 'Today'}</span>
+                <span>PO ${esc(log.PO_Number)}</span>
+                <span>${esc((log.Timestamp||'').split('T')[0])}</span>
               </div>
             </div>`;
         }).join('');
@@ -1225,7 +1181,7 @@
 </script>
 
   <!-- ════════════════════════════ WORKFLOW ARCHITECTURE MODAL ════════════════════════════ -->
-  <div id="workflow-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:20px;">
+  <div id="workflow-modal" onclick="if(event.target===this)closeWorkflowModal()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:20px;">
     <div class="glass-card" style="width:100%;max-width:1020px;max-height:90vh;overflow-y:auto;padding:28px;border-radius:16px;position:relative;background:var(--surface);border:1px solid var(--line);box-shadow:0 24px 48px rgba(0,0,0,0.3);">
       
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:16px;">
@@ -1258,7 +1214,7 @@
       </div>
 
       <!-- Architecture Pipeline Diagram -->
-      <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:12px;margin-bottom:18px;">
+      <div class="g-stages">
         
         <!-- Stage 1 -->
         <div style="background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:12px 12px;display:flex;flex-direction:column;justify-content:space-between;">
@@ -1323,7 +1279,7 @@
           Workflow File: <code>workflows/PO Automation.json</code>
         </div>
         <div style="display:flex;gap:10px;">
-          <button onclick="navigator.clipboard.writeText('npx n8n');showToast('Copied','Run `npx n8n` in terminal to launch canvas','info');" style="background:var(--surface2);border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;">
+          <button onclick="copyCommand()" style="background:var(--surface2);border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;">
             <i data-lucide="terminal" style="width:14px;height:14px;"></i> Copy `npx n8n` Command
           </button>
           <button onclick="closeWorkflowModal()" style="background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Close</button>

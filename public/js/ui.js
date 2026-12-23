@@ -1,0 +1,82 @@
+// Shared page parts: data source label, messages, Run button, loading and table sorting.
+window.CT = window.CT || {};
+(function (CT) {
+  const COLORS = { ok: '#10B981', warn: '#F59E0B', critical: '#EF4444', info: '#3B82F6' };
+
+  CT.css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  // Fills <span id="ct-source"> in the header. It never says "Live" while sample rows are on screen.
+  CT.showSource = function (live, asOf) {
+    const el = document.getElementById('ct-source');
+    if (!el) return;
+    el.textContent = live ? 'Live data' : `Sample data as of ${asOf}`;
+    el.dataset.live = live ? 'yes' : 'no';
+  };
+
+  CT.toast = function (message, tone = 'info') {
+    let box = document.getElementById('ct-toasts');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'ct-toasts';
+      box.setAttribute('role', 'status');
+      document.body.appendChild(box);
+    }
+    const t = document.createElement('div');
+    t.className = 'ct-toast';
+    t.style.borderLeftColor = COLORS[tone] || COLORS.info;
+    t.textContent = message;
+    box.appendChild(t);
+    setTimeout(() => t.remove(), 5000);
+  };
+
+  // Gets live data only if it has the rows this page needs. Otherwise shows the banner and returns null.
+  CT.load = async function (endpoint, isUsable) {
+    try {
+      const res = await fetch(getWebhookUrl(`webhook/${endpoint}`));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const raw = await res.json();
+      const data = Array.isArray(raw) && raw.length === 1 ? (raw[0].json || raw[0]) : raw;
+      if (!isUsable(data)) throw new Error('reply does not have the rows this page needs');
+      return data;
+    } catch (e) {
+      console.warn(`${endpoint}: showing sample data (${e.message})`);
+      window.ctShowDemoBanner();
+      return null;
+    }
+  };
+
+  // Run button: says plainly whether anything was started
+  CT.run = async function (btn, endpoint, after) {
+    btn.disabled = true;
+    try {
+      const res = await fetch(getWebhookUrl(`webhook/${endpoint}`), { method: 'POST' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      CT.toast('Workflow started. Refreshing the data.', 'ok');
+      if (after) setTimeout(after, 2000);
+    } catch (e) {
+      CT.toast('Backend offline: nothing was run. This page shows sample data.', 'warn');
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // Written summary. Live text comes from the workflow, sample text is built from the page's own numbers.
+  CT.summary = function (el, liveText, sampleHtml) {
+    if (liveText) { el.textContent = liveText; return; }
+    el.innerHTML = `${sampleHtml}<p class="ct-note">Sample text, filled in from the numbers on this page. In a live run Gemini writes it.</p>`;
+  };
+
+  // Sorts the rows on screen. Click again to reverse.
+  CT.sortTable = function (tbodyId, col) {
+    const body = document.getElementById(tbodyId);
+    const asc = !(body.dataset.col === String(col) && body.dataset.dir === 'asc');
+    body.dataset.col = col; body.dataset.dir = asc ? 'asc' : 'desc';
+    const value = (tr) => tr.cells[col].textContent.trim();
+    const number = (s) => (/^[+\-₹]*[\d.]+[%L]?$/.test(s) ? parseFloat(s.replace(/[₹%L]/g, '')) : null);
+    [...body.rows].sort((a, b) => {
+      const x = value(a), y = value(b), nx = number(x), ny = number(y);
+      const d = nx !== null && ny !== null ? nx - ny : x.localeCompare(y);
+      return asc ? d : -d;
+    }).forEach((tr) => body.appendChild(tr));
+  };
+})(window.CT);

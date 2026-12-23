@@ -235,6 +235,10 @@
 
     </style>
     <script src="config.js"></script>
+<script src="data/sample.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/ui.js"></script>
+<link rel="stylesheet" href="css/shared.css">
 </head>
 <body>
 
@@ -246,11 +250,7 @@
             <h1>FREIGHT & SHIPMENT TRACKER</h1>
         </div>
         <div class="header-actions">
-            <div class="connection-status">
-                <div class="status-dot" id="status-dot"></div>
-                <span id="status-text">Disconnected</span>
-            </div>
-            
+            <span id="ct-source">Checking connection…</span>
             <button onclick="runAutomation()" id="btn-run">
                 <i data-lucide="play"></i> Run Automation
             </button>
@@ -285,12 +285,13 @@
                 <i data-lucide="clock" id="otd-icon"></i>
             </div>
             <div class="kpi-value" id="kpi-otd">--</div>
+            <div class="kpi-sub" id="kpi-otd-sub"></div>
         </div>
     </div>
 
     <div class="main-content">
         <div class="glass-card">
-            <h2 class="section-title">Carrier OTD% Comparison</h2>
+            <h2 class="section-title">Shipments by Carrier and Status</h2>
             <div class="chart-container">
                 <canvas id="carrierChart"></canvas>
             </div>
@@ -338,249 +339,76 @@
 </div>
 
 <script>
-    // Theme Management
-    const themeStr = localStorage.getItem('sc-theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', themeStr);
-    const initialIcon = themeStr === 'dark' ? 'sun' : 'moon';
-    const themeIconEl = document.getElementById('theme-icon'); // not present on this page
-    if (themeIconEl) themeIconEl.setAttribute('data-lucide', initialIcon);
-    
-    lucide.createIcons();
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'dark');
+    const { esc } = CT;
+    const $ = (id) => document.getElementById(id);
+    const SAMPLE = window.CT_SAMPLE;
 
-    // Data handling
-    const mockData = {
-        kpis: {
-            total: 18,
-            transit: 7,
-            delayed: 3,
-            otd: 81.8
-        },
-        chart: [
-            { carrier: 'Carrier A', otd: 92 },
-            { carrier: 'Carrier E', otd: 88 },
-            { carrier: 'Carrier B', otd: 85 },
-            { carrier: 'Carrier D', otd: 78 },
-            { carrier: 'Carrier C', otd: 73 }
-        ],
-        shipments: [
-            { id: 'SHP-001', po: 'PO-2001', carrier: 'Carrier A', origin: 'Mumbai', dest: 'Delhi NCR', shipDate: '7/9/2026', eta: '10/9/2026', status: 'DELIVERED', daysLeft: '—' },
-            { id: 'SHP-002', po: 'PO-2003', carrier: 'Carrier C', origin: 'Chennai', dest: 'Kolkata', shipDate: '10/9/2026', eta: '15/9/2026', status: 'DELIVERED', daysLeft: '—' },
-            { id: 'SHP-003', po: 'PO-2004', carrier: 'Carrier B', origin: 'Delhi NCR', dest: 'Mumbai', shipDate: '12/9/2026', eta: '16/9/2026', status: 'DELIVERED', daysLeft: '—' },
-            { id: 'SHP-004', po: 'PO-2005', carrier: 'Carrier A', origin: 'Mumbai', dest: 'Nagpur', shipDate: '15/9/2026', eta: '18/9/2026', status: 'DELIVERED', daysLeft: '—' },
-            { id: 'SHP-005', po: 'PO-2008', carrier: 'Carrier B', origin: 'Chennai', dest: 'Kolkata', shipDate: '22/9/2026', eta: '27/9/2026', status: 'IN_TRANSIT', daysLeft: '1' },
-            { id: 'SHP-006', po: 'PO-2009', carrier: 'Carrier D', origin: 'Nagpur', dest: 'Delhi NCR', shipDate: '23/9/2026', eta: '28/9/2026', status: 'IN_TRANSIT', daysLeft: '2' },
-            { id: 'SHP-007', po: 'PO-2010', carrier: 'Carrier E', origin: 'Mumbai', dest: 'Chennai', shipDate: '24/9/2026', eta: '29/9/2026', status: 'IN_TRANSIT', daysLeft: '3' },
-            { id: 'SHP-008', po: 'PO-2012', carrier: 'Carrier C', origin: 'Nagpur', dest: 'Mumbai', shipDate: '18/9/2026', eta: '23/9/2026', status: 'DELAYED', daysLeft: '-3' },
-            { id: 'SHP-009', po: 'PO-2013', carrier: 'Carrier D', origin: 'Delhi NCR', dest: 'Kolkata', shipDate: '20/9/2026', eta: '25/9/2026', status: 'DELAYED', daysLeft: '-1' },
-            { id: 'SHP-010', po: 'PO-2014', carrier: 'Carrier A', origin: 'Mumbai', dest: 'Delhi NCR', shipDate: '25/9/2026', eta: '30/9/2026', status: 'IN_TRANSIT', daysLeft: '4' },
-            { id: 'SHP-011', po: 'PO-2015', carrier: 'Carrier E', origin: 'Chennai', dest: 'Nagpur', shipDate: '24/9/2026', eta: '28/9/2026', status: 'AT_RISK', daysLeft: '1' },
-            { id: 'SHP-012', po: 'PO-2016', carrier: 'Carrier C', origin: 'Kolkata', dest: 'Mumbai', shipDate: '19/9/2026', eta: '24/9/2026', status: 'DELAYED', daysLeft: '-2' }
-        ],
-        summary: [
-            { carrier: 'Carrier A', total: 5, delivered: 3, onTime: 3, otd: '92%' },
-            { carrier: 'Carrier B', total: 4, delivered: 2, onTime: 2, otd: '85%' },
-            { carrier: 'Carrier C', total: 4, delivered: 1, onTime: 0, otd: '73%' },
-            { carrier: 'Carrier D', total: 3, delivered: 1, onTime: 1, otd: '78%' },
-            { carrier: 'Carrier E', total: 2, delivered: 0, onTime: 0, otd: '88%' }
-        ]
-    };
-
-    let chartInstance = null;
+    let chart = null;
 
     async function loadData() {
-        try {
-            const res = await fetch(`${N8N_BASE_URL}/webhook/freight-data?t=` + new Date().getTime());
-            if (!res.ok) throw new Error('Fetch failed');
-            const json = await res.json();
-            renderAll(json);
-            setConnected(true);
-        } catch (e) {
-            console.warn('Using mock data', e);
-            renderAll(mockData);
-            setConnected(false);
-        }
+        const live = await CT.load('freight-data', (d) => d.shipments?.[0]?.carrier && d.shipments[0].status);
+        const rows = (live || SAMPLE.freight).shipments;
+        const asOf = live?.as_of || SAMPLE.AS_OF;
+        CT.showSource(!!live, asOf);
+        render(CT.freight(rows), rows, asOf);
     }
 
-    function setConnected(isOk) {
-        const dot = document.getElementById('status-dot');
-        const txt = document.getElementById('status-text');
-        if (isOk) {
-            dot.classList.add('connected');
-            txt.textContent = 'Live Data';
-        } else {
-            dot.classList.remove('connected');
-            txt.textContent = 'Demo Data (Offline)';
-        }
+    function render(m, rows, asOf) {
+        $('kpi-total').textContent = m.total;
+        $('kpi-transit').textContent = m.inTransit;
+        $('kpi-delayed').textContent = m.delayed;
+        $('kpi-otd').textContent = m.otd === null ? 'Too few' : m.otd + '%';
+        $('kpi-otd').style.color = m.otd === null ? 'var(--muted)' : m.otd > 85 ? 'var(--success)' : m.otd >= 70 ? 'var(--warning)' : 'var(--danger)';
+        $('kpi-otd-sub').textContent = `${m.onTime} of ${m.delivered} delivered shipments`;
+
+        $('shipment-tbody').innerHTML = rows.map((r) => `
+            <tr>
+                <td>${esc(r.id)}</td><td>${esc(r.po)}</td><td>${esc(r.carrier)}</td>
+                <td>${esc(r.origin)} &rarr; ${esc(r.dest)}</td>
+                <td>${esc(r.shipDate)}</td><td>${esc(r.eta)}</td>
+                <td><span class="pill ${esc(r.status.toLowerCase())}">${esc(r.status.replace('_', ' '))}</span></td>
+                <td>${r.status === 'DELIVERED' ? '—' : CT.daysUntil(r.eta, asOf)}</td>
+            </tr>`).join('');
+
+        $('summary-tbody').innerHTML = m.carriers.map((c) => `
+            <tr>
+                <td><strong>${esc(c.carrier)}</strong></td><td>${c.total}</td><td>${c.delivered}</td><td>${c.onTime}</td>
+                <td title="Shown from 3 deliveries">${c.otd === null ? 'Too few' : c.otd + '%'}</td>
+            </tr>`).join('');
+
+        renderChart(m.carriers);
     }
 
-    function renderAll(data) {
-        // KPIs
-        document.getElementById('kpi-total').textContent = data.kpis.total;
-        document.getElementById('kpi-transit').textContent = data.kpis.transit;
-        document.getElementById('kpi-delayed').textContent = data.kpis.delayed;
-        
-        const otd = data.kpis.otd;
-        const otdEl = document.getElementById('kpi-otd');
-        const otdIcon = document.getElementById('otd-icon');
-        otdEl.textContent = otd + '%';
-        if (otd > 85) {
-            otdEl.style.color = 'var(--success)';
-            otdIcon.style.color = 'var(--success)';
-        } else if (otd >= 70) {
-            otdEl.style.color = 'var(--warning)';
-            otdIcon.style.color = 'var(--warning)';
-        } else {
-            otdEl.style.color = 'var(--danger)';
-            otdIcon.style.color = 'var(--danger)';
-        }
-
-        // Chart
-        renderChart(data.chart);
-
-        // Shipments
-        const shpTbody = document.getElementById('shipment-tbody');
-        shpTbody.innerHTML = '';
-        data.shipments.forEach(r => {
-            const tr = document.createElement('tr');
-            
-            let statusPillClass = '';
-            let statusLabel = r.status.replace('_', ' ');
-            if (r.status === 'DELIVERED') statusPillClass = 'delivered';
-            if (r.status === 'IN_TRANSIT') statusPillClass = 'in_transit';
-            if (r.status === 'AT_RISK') statusPillClass = 'at_risk';
-            if (r.status === 'DELAYED') statusPillClass = 'delayed';
-            
-            tr.innerHTML = `
-                <td>${r.id}</td>
-                <td>${r.po}</td>
-                <td>${r.carrier}</td>
-                <td>${r.origin} &rarr; ${r.dest}</td>
-                <td>${r.shipDate}</td>
-                <td>${r.eta}</td>
-                <td><span class="pill ${statusPillClass}">${statusLabel}</span></td>
-                <td>${r.daysLeft}</td>
-            `;
-            shpTbody.appendChild(tr);
-        });
-
-        // Summary
-        const sumTbody = document.getElementById('summary-tbody');
-        sumTbody.innerHTML = '';
-        data.summary.forEach(r => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td><strong>${r.carrier}</strong></td>
-                <td>${r.total}</td>
-                <td>${r.delivered}</td>
-                <td>${r.onTime}</td>
-                <td>${r.otd}</td>
-            `;
-            sumTbody.appendChild(tr);
-        });
-    }
-
-    let windowChart = null;
-        function renderChart(chartData) {
-        const ctx = document.getElementById('carrierChart').getContext('2d');
-        if (chartInstance) chartInstance.destroy();
-        
-        const labels = chartData.map(d => d.carrier);
-        const data = chartData.map(d => d.otd);
-
-        // Varying opacities
-        const opacities = [1, 0.85, 0.7, 0.55, 0.4];
-        const bgColors = opacities.map(o => `rgba(56, 189, 248, ${o})`);
-
-        chartInstance = windowChart = new Chart(ctx, {
+    function renderChart(carriers) {
+        if (chart) chart.destroy();
+        const set = (label, f, color) => ({ label, data: carriers.map(f), backgroundColor: color, maxBarThickness: 30 });
+        chart = new Chart($('carrierChart').getContext('2d'), {
             type: 'bar',
             data: {
-                labels: labels,
-                datasets: [{
-                    label: 'OTD %',
-                    data: data,
-                    backgroundColor: bgColors,
-                    borderRadius: 6,
-                    barThickness: 'flex',
-                    maxBarThickness: 30
-                }]
+                labels: carriers.map((c) => c.carrier),
+                datasets: [
+                    set('Delivered', (c) => c.delivered, '#10B981'),
+                    set('In transit', (c) => c.inTransit, '#38BDF8'),
+                    set('At risk', (c) => c.atRisk, '#F59E0B'),
+                    set('Delayed', (c) => c.delayed, '#EF4444')
+                ]
             },
             options: {
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
+                indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { color: CT.css('--ink') } } },
                 scales: {
-                    x: {
-                        grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--line') },
-                        ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted') },
-                        min: 0,
-                        max: 100
-                    },
-                    y: {
-                        grid: { display: false },
-                        ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--ink') }
-                    }
+                    x: { stacked: true, beginAtZero: true, grid: { color: CT.css('--line') }, ticks: { color: CT.css('--muted'), stepSize: 1 } },
+                    y: { stacked: true, grid: { display: false }, ticks: { color: CT.css('--ink') } }
                 }
             }
         });
     }
 
-    function updateChartTheme() {
-        if (!chartInstance) return;
-        const lineCol = getComputedStyle(document.documentElement).getPropertyValue('--line');
-        const mutedCol = getComputedStyle(document.documentElement).getPropertyValue('--muted');
-        const inkCol = getComputedStyle(document.documentElement).getPropertyValue('--ink');
-        
-        chartInstance.options.scales.x.grid.color = lineCol;
-        chartInstance.options.scales.x.ticks.color = mutedCol;
-        chartInstance.options.scales.y.ticks.color = inkCol;
-        chartInstance.update();
-    }
+    function runAutomation() { CT.run($('btn-run'), 'run-freight', loadData); }
 
-    async function runAutomation() {
-        const btn = document.getElementById('btn-run');
-        const originalHtml = btn.innerHTML;
-        btn.innerHTML = `<i data-lucide="loader" class="spin"></i> Running...`;
-        btn.style.opacity = '0.7';
-        lucide.createIcons();
-
-        try {
-            const runRes = await fetch(`${N8N_BASE_URL}/webhook/run-freight`, { method: 'POST' });
-            if (!runRes.ok) throw new Error('Backend returned ' + runRes.status);
-            setTimeout(() => {
-                btn.innerHTML = `<i data-lucide="check"></i> Success`;
-                lucide.createIcons();
-                setTimeout(() => {
-                    btn.innerHTML = originalHtml;
-                    btn.style.opacity = '1';
-                    lucide.createIcons();
-                }, 2000);
-            }, 1000);
-        } catch (e) {
-            setTimeout(() => {
-                btn.innerHTML = `<i data-lucide="x"></i> Failed`;
-                lucide.createIcons();
-                setTimeout(() => {
-                    btn.innerHTML = originalHtml;
-                    btn.style.opacity = '1';
-                    lucide.createIcons();
-                }, 2000);
-            }, 1000);
-        }
-    }
-
-    // Styles for loader
-    const style = document.createElement('style');
-    style.innerHTML = `
-        @keyframes spin { 100% { transform: rotate(360deg); } }
-        .spin { animation: spin 2s linear infinite; }
-    `;
-    document.head.appendChild(style);
-
-    // Initial load
-    document.addEventListener('DOMContentLoaded', loadData);
+    lucide.createIcons();
+    loadData();
 </script>
 </body>
 </html>

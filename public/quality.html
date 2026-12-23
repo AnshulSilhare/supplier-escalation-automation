@@ -282,16 +282,20 @@
         @keyframes spin { 100% { transform: rotate(360deg); } }
     </style>
     <script src="config.js"></script>
+<script src="data/sample.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/ui.js"></script>
+<link rel="stylesheet" href="css/shared.css">
 </head>
 <body>
     <div class="container">
         <!-- Header -->
         <header>
             <div class="header-title">
-                <div class="status-dot" id="status-dot" title="Checking connection" style="background:var(--muted);box-shadow:none;"></div>
                 <h1>QUALITY INCIDENT TRACKER</h1>
             </div>
             <div class="header-actions">
+                <span id="ct-source">Checking connection…</span>
                 <button class="btn-primary" onclick="runAutomation()" id="btn-run">
                     <i data-lucide="zap"></i>
                     Run Automation
@@ -353,329 +357,104 @@
                 <i data-lucide="brain-circuit"></i>
                 AI Root Cause Analysis
             </div>
-            <div class="ai-content">
-                <strong>Critical Alert:</strong> Shakti Steel Corp has accumulated 3 quality incidents (QA-001, QA-005, QA-009) with a cumulative defect rate of 10.0% — double the 5% threshold. All incidents are dimensional defects on steel components, indicating a systematic machining tolerance issue rather than random variation.<br><br>
-                <strong>Recommended Actions:</strong><br>
-                (1) Issue a formal Supplier Corrective Action Request (SCAR) within 48 hours.<br>
-                (2) Request the supplier's latest Statistical Process Control (SPC) data and Cpk values for the affected dimensions.<br>
-                (3) Schedule an on-site quality audit within 2 weeks.<br>
-                (4) Begin qualification of an approved backup steel supplier as a contingency.
+            <div class="ai-content" id="ai-text">
             </div>
         </div>
 
     </div>
 
     <script>
-        // Set Theme
-        const theme = localStorage.getItem('sc-theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', theme);
-        
-        // Define Theme Colors for Charts
-        const themeColors = {
-            dark: { ink: '#E8E6E1', line: '#232836', muted: '#7A7670' },
-            light: { ink: '#111827', line: '#D1D5DB', muted: '#6B7280' }
-        };
-        const currentThemeColors = themeColors[theme];
-        const ACCENT_COLOR = '#E05A4F';
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'dark');
+    const { esc } = CT;
+    const $ = (id) => document.getElementById(id);
+    const SAMPLE = window.CT_SAMPLE;
 
-        // Sample Data Fallbacks
-        const sampleKPIs = {
-            totalIncidents: 12,
-            openCases: 4,
-            qualityIndex: 94.2,
-            suppliersFlagged: 1
-        };
+    let charts = [];
 
-        const sampleIncidents = [
-            { id: "QA-001", date: "5/9/2026", supplier: "Shakti Steel Corp", sku: "SKU012", qtyRcv: 200, qtyRej: 20, rate: 10.0, type: "Dimensional", severity: "HIGH", status: "OPEN", ai: "High reject rate of 10% on SKU012 indicates systematic machining tolerance drift. Recommend supplier audit and process capability study (Cpk analysis)." },
-            { id: "QA-002", date: "12/9/2026", supplier: "Bharat Chemicals", sku: "SKU001", qtyRcv: 500, qtyRej: 5, rate: 1.0, type: "Packaging", severity: "LOW", status: "CLOSED", ai: "Minor cosmetic denting on outer cartons. No product impact. Root cause: transit handling." },
-            { id: "QA-003", date: "15/9/2026", supplier: "Gujarat Oils Ltd", sku: "SKU009", qtyRcv: 300, qtyRej: 12, rate: 4.0, type: "Contamination", severity: "MEDIUM", status: "INVESTIGATING", ai: "Contamination particles detected in 4% of batch. Possible cross-contamination during filling. Awaiting lab results." },
-            { id: "QA-004", date: "18/9/2026", supplier: "Palash Valley Foods", sku: "SKU007", qtyRcv: 400, qtyRej: 8, rate: 2.0, type: "Labeling", severity: "LOW", status: "CLOSED", ai: "Incorrect MRP printed on 8 units. Isolated batch error. Corrective: label verification checkpoint added." },
-            { id: "QA-005", date: "20/9/2026", supplier: "Shakti Steel Corp", sku: "SKU012", qtyRcv: 150, qtyRej: 12, rate: 8.0, type: "Dimensional", severity: "HIGH", status: "OPEN", ai: "Repeat dimensional defect from same supplier. Confirms systematic issue. Escalation to supplier quality team initiated." },
-            { id: "QA-006", date: "22/9/2026", supplier: "Rajput Polymers", sku: "SKU005", qtyRcv: 600, qtyRej: 3, rate: 0.5, type: "Functional", severity: "LOW", status: "CLOSED", ai: "3 units failed seal integrity test. Within acceptable AQL limits (AQL=1.0). No action required." },
-            { id: "QA-007", date: "23/9/2026", supplier: "Bharat Chemicals", sku: "SKU003", qtyRcv: 250, qtyRej: 4, rate: 1.6, type: "Packaging", severity: "LOW", status: "CLOSED", ai: "Outer shrink wrap loose on 4 cartons. Transit damage during monsoon. Recommended: moisture-resistant packaging." },
-            { id: "QA-008", date: "24/9/2026", supplier: "Gujarat Oils Ltd", sku: "SKU009", qtyRcv: 200, qtyRej: 3, rate: 1.5, type: "Labeling", severity: "LOW", status: "CLOSED", ai: "Expiry date font size non-compliant on 3 units. Supplier notified, corrected in next batch." },
-            { id: "QA-009", date: "24/9/2026", supplier: "Shakti Steel Corp", sku: "SKU015", qtyRcv: 100, qtyRej: 5, rate: 5.0, type: "Dimensional", severity: "HIGH", status: "INVESTIGATING", ai: "Third dimensional defect incident. Defect rate trending upward. SCAR recommended." },
-            { id: "QA-010", date: "25/9/2026", supplier: "Palash Valley Foods", sku: "SKU017", qtyRcv: 350, qtyRej: 4, rate: 1.1, type: "Contamination", severity: "MEDIUM", status: "INVESTIGATING", ai: "Minor foreign particle in 4 units of mango pulp batch. Sent for lab testing." },
-            { id: "QA-011", date: "26/9/2026", supplier: "Indus Spice Traders", sku: "SKU011", qtyRcv: 180, qtyRej: 6, rate: 3.3, type: "Functional", severity: "MEDIUM", status: "OPEN", ai: "6 units failed weight tolerance check (±2%). Indicates inconsistent portioning at source." },
-            { id: "QA-012", date: "26/9/2026", supplier: "Tamil Packaging Co", sku: "SKU001", qtyRcv: 400, qtyRej: 3, rate: 0.8, type: "Packaging", severity: "LOW", status: "CLOSED", ai: "3 cartons had printing smudges. Cosmetic only. Root cause: press roller maintenance overdue." }
-        ];
+    async function loadData() {
+        const live = await CT.load('quality-data', (d) => d.incidents?.[0]?.supplier && d.incidents[0].qtyRcv);
+        const rows = (live || SAMPLE.quality).incidents;
+        const m = CT.quality(rows);
+        CT.showSource(!!live, live?.as_of || SAMPLE.AS_OF);
+        renderCards(m); renderTable(rows); renderCharts(m);
+        CT.summary($('ai-text'), live?.ai_narrative, summaryHtml(m));
+        lucide.createIcons();
+    }
 
-        // Fetch or use mock
-        async function loadData() {
-            try {
-                const response = await fetch(`${N8N_BASE_URL}/webhook/quality-data?t=` + new Date().getTime());
-                if (!response.ok) throw new Error("Fetch failed");
-                const data = await response.json();
-                setDot(true);
-                renderKPIs(data.kpis || sampleKPIs);
-                renderTable(data.incidents || sampleIncidents);
-                renderCharts(data.incidents || sampleIncidents);
-            } catch (error) {
-                console.log("Using sample data due to fetch error:", error);
-                setDot(false);
-                renderKPIs(sampleKPIs);
-                renderTable(sampleIncidents);
-                renderCharts(sampleIncidents);
-            }
-            lucide.createIcons();
-        }
+    function renderCards(m) {
+        const card = (label, icon, value, cls) => `
+            <div class="glass-card kpi-card">
+                <div class="kpi-header"><span>${label}</span><i data-lucide="${icon}" class="kpi-icon"></i></div>
+                <div class="kpi-value ${cls}">${value}</div>
+            </div>`;
+        $('kpi-grid').innerHTML =
+            card('Total Incidents', 'alert-octagon', m.total, '') +
+            card('Open Cases', 'folder-open', m.open, m.open > 3 ? 'val-danger' : m.open ? 'val-warning' : 'val-success') +
+            card('Quality Index', 'shield-check', m.index + '%', m.index > 95 ? 'val-success' : m.index >= 90 ? 'val-warning' : 'val-danger') +
+            card('Suppliers Flagged', 'flag', m.flagged.length, m.flagged.length ? 'val-danger' : 'val-success');
+    }
 
-        function setDot(live) {
-            const dot = document.getElementById('status-dot');
-            dot.title = live ? 'Live data' : 'Sample data (backend offline)';
-            dot.style.background = live ? '#10B981' : '#F59E0B';
-        }
+    function renderTable(rows) {
+        const sev = { HIGH: 'pill-danger', MEDIUM: 'pill-warning' }, stat = { OPEN: 'pill-danger', INVESTIGATING: 'pill-warning' };
+        $('table-body').innerHTML = rows.map((r) => `
+            <tr>
+                <td>${esc(r.id)}</td><td>${esc(r.date)}</td><td>${esc(r.supplier)}</td><td>${esc(r.sku)}</td>
+                <td>${esc(r.qtyRcv)}</td><td>${esc(r.qtyRej)}</td><td>${(r.qtyRej / r.qtyRcv * 100).toFixed(1)}</td>
+                <td>${esc(r.type)}</td>
+                <td><span class="pill ${sev[r.severity] || 'pill-success'}">${esc(r.severity)}</span></td>
+                <td><span class="pill ${stat[r.status] || 'pill-success'}">${esc(r.status)}</span></td>
+                <td><details><summary>View</summary><div class="ai-analysis-text">${esc(r.ai)}</div></details></td>
+            </tr>`).join('');
+    }
 
-        // Render functions
-        function renderKPIs(kpis) {
-            const grid = document.getElementById('kpi-grid');
-            
-            // Open Cases color
-            let openColor = '';
-            if (kpis.openCases > 3) openColor = 'val-danger';
-            else if (kpis.openCases >= 1) openColor = 'val-warning';
-            else openColor = 'val-success';
+    function summaryHtml(m) {
+        if (!m.flagged.length) return `<p>No supplier is above the ${m.limit}% reject limit.</p>`;
+        return m.flagged.map((s) => `
+            <p><strong>${esc(s.name)}</strong> has ${s.incidents.length} incidents (${esc(s.incidents.map((i) => i.id).join(', '))})
+            and a combined reject rate of <strong>${s.rate}%</strong>, above the ${m.limit}% limit.
+            Defect type: ${esc([...new Set(s.incidents.map((i) => i.type))].join(', '))}.</p><br>`).join('') + `
+            <strong>Recommended actions:</strong><br>
+            (1) Issue a Supplier Corrective Action Request (SCAR).<br>
+            (2) Ask for process control data and Cpk values for the affected dimensions.<br>
+            (3) Plan an on-site quality audit.<br>
+            (4) Start qualifying an approved backup supplier.`;
+    }
 
-            // Quality Index color
-            let qiColor = '';
-            if (kpis.qualityIndex > 95) qiColor = 'val-success';
-            else if (kpis.qualityIndex >= 90) qiColor = 'val-warning';
-            else qiColor = 'val-danger';
-
-            // Suppliers Flagged color
-            let flaggedColor = kpis.suppliersFlagged > 0 ? 'val-danger' : 'val-success';
-
-            grid.innerHTML = `
-                <div class="glass-card kpi-card">
-                    <div class="kpi-header">
-                        <span>Total Incidents</span>
-                        <i data-lucide="alert-octagon" class="kpi-icon"></i>
-                    </div>
-                    <div class="kpi-value">${kpis.totalIncidents}</div>
-                </div>
-                <div class="glass-card kpi-card">
-                    <div class="kpi-header">
-                        <span>Open Cases</span>
-                        <i data-lucide="folder-open" class="kpi-icon"></i>
-                    </div>
-                    <div class="kpi-value ${openColor}">${kpis.openCases}</div>
-                </div>
-                <div class="glass-card kpi-card">
-                    <div class="kpi-header">
-                        <span>Quality Index</span>
-                        <i data-lucide="shield-check" class="kpi-icon"></i>
-                    </div>
-                    <div class="kpi-value ${qiColor}">${kpis.qualityIndex}%</div>
-                </div>
-                <div class="glass-card kpi-card">
-                    <div class="kpi-header">
-                        <span>Suppliers Flagged</span>
-                        <i data-lucide="flag" class="kpi-icon"></i>
-                    </div>
-                    <div class="kpi-value ${flaggedColor}">${kpis.suppliersFlagged}</div>
-                </div>
-            `;
-        }
-
-        function renderTable(data) {
-            const tbody = document.getElementById('table-body');
-            tbody.innerHTML = '';
-
-            data.forEach(row => {
-                // Severity Pill
-                let sevClass = 'pill-success';
-                if (row.severity === 'HIGH') sevClass = 'pill-danger';
-                else if (row.severity === 'MEDIUM') sevClass = 'pill-warning';
-
-                // Status Pill
-                let statusClass = 'pill-success';
-                if (row.status === 'OPEN') statusClass = 'pill-danger';
-                else if (row.status === 'INVESTIGATING') statusClass = 'pill-warning';
-
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${row.id}</td>
-                    <td>${row.date}</td>
-                    <td>${row.supplier}</td>
-                    <td>${row.sku}</td>
-                    <td>${row.qtyRcv}</td>
-                    <td>${row.qtyRej}</td>
-                    <td>${row.rate.toFixed(1)}</td>
-                    <td>${row.type}</td>
-                    <td><span class="pill ${sevClass}">${row.severity}</span></td>
-                    <td><span class="pill ${statusClass}">${row.status}</span></td>
-                    <td>
-                        <details>
-                            <summary>View</summary>
-                            <div class="ai-analysis-text">${row.ai}</div>
-                        </details>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        function renderCharts(incidents) {
-            Chart.defaults.color = currentThemeColors.ink;
-            Chart.defaults.font.family = "'Inter', sans-serif";
-            
-            // Defect Type Chart
-            const defectData = {
-                "Dimensional": 4,
-                "Packaging": 3,
-                "Contamination": 2,
-                "Labeling": 2,
-                "Functional": 1
-            };
-            const typeCtx = document.getElementById('defectTypeChart').getContext('2d');
-            new Chart(typeCtx, {
+    function renderCharts(m) {
+        charts.forEach((c) => c.destroy());
+        const ink = CT.css('--ink'), line = CT.css('--line');
+        Chart.defaults.color = ink;
+        charts = [
+            new Chart($('defectTypeChart').getContext('2d'), {
                 type: 'doughnut',
-                data: {
-                    labels: Object.keys(defectData),
-                    datasets: [{
-                        data: Object.values(defectData),
-                        backgroundColor: [
-                            '#E05A4F', // Accent
-                            '#CA5147', // Darker
-                            '#EF7A71', // Lighter
-                            '#A5423A', // Even darker
-                            '#F39B94'  // Even lighter
-                        ],
-                        borderWidth: 1,
-                        borderColor: currentThemeColors.line
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'right' }
-                    },
-                    cutout: '70%'
-                }
-            });
-
-            // Defect Rate Chart
-            const supplierData = {
-                "Bharat Chemicals": 1.2,
-                "Shakti Steel Corp": 10.0,
-                "Rajput Polymers": 0.5,
-                "Gujarat Oils": 2.8,
-                "Palash Valley Foods": 1.5
-            };
-            
-            const supplierNames = Object.keys(supplierData);
-            const supplierRates = Object.values(supplierData);
-            const barColors = supplierRates.map(rate => {
-                if (rate > 5) return '#EF4444'; // Red
-                if (rate >= 3) return '#F59E0B'; // Amber
-                return '#10B981'; // Green
-            });
-
-            const rateCtx = document.getElementById('supplierRateChart').getContext('2d');
-            new Chart(rateCtx, {
+                data: { labels: Object.keys(m.types), datasets: [{ data: Object.values(m.types), backgroundColor: ['#E05A4F', '#F59E0B', '#3B82F6', '#10B981', '#A78BFA'], borderWidth: 1, borderColor: line }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } }, cutout: '70%' }
+            }),
+            new Chart($('supplierRateChart').getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: supplierNames,
-                    datasets: [{
-                        label: 'Defect Rate (%)',
-                        data: supplierRates,
-                        backgroundColor: barColors,
-                        borderRadius: 6, barPercentage: 0.5, maxBarThickness: 40, borderSkipped: false
-                    }]
+                    labels: m.suppliers.map((s) => s.name),
+                    datasets: [{ label: 'Defect rate (%)', data: m.suppliers.map((s) => s.rate), backgroundColor: m.suppliers.map((s) => s.rate > m.limit ? '#EF4444' : s.rate >= 3 ? '#F59E0B' : '#10B981'), borderRadius: 6, maxBarThickness: 40 }]
                 },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: currentThemeColors.line }
-                        },
-                        x: {
-                            grid: { display: false }
-                        }
-                    }
-                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: line } }, x: { grid: { display: false } } } },
                 plugins: [{
-                    id: 'thresholdLine',
-                    beforeDraw: (chart) => {
-                        const ctx = chart.ctx;
-                        const yAxis = chart.scales.y;
-                        const xAxis = chart.scales.x;
-                        const yThreshold = yAxis.getPixelForValue(5);
-                        
-                        ctx.save();
-                        ctx.beginPath();
-                        ctx.moveTo(xAxis.left, yThreshold);
-                        ctx.lineTo(xAxis.right, yThreshold);
-                        ctx.lineWidth = 2;
-                        ctx.strokeStyle = '#EF4444';
-                        ctx.setLineDash([5, 5]);
-                        ctx.stroke();
-                        ctx.restore();
+                    id: 'limitLine',
+                    beforeDraw: ({ ctx, scales: { x, y } }) => {
+                        const at = y.getPixelForValue(m.limit);
+                        ctx.save(); ctx.beginPath(); ctx.moveTo(x.left, at); ctx.lineTo(x.right, at);
+                        ctx.lineWidth = 2; ctx.strokeStyle = '#EF4444'; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.restore();
                     }
                 }]
-            });
-        }
+            })
+        ];
+    }
 
-        async function runAutomation() {
-            const btn = document.getElementById('btn-run');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = `<i data-lucide="loader" class="spin"></i> Running...`;
-            lucide.createIcons();
+    function sortTable(col) { CT.sortTable('table-body', col); }
+    function runAutomation() { CT.run($('btn-run'), 'run-quality', loadData); }
 
-            try {
-                const runRes = await fetch(`${N8N_BASE_URL}/webhook/run-quality`, { method: 'POST' });
-                if (!runRes.ok) throw new Error('Backend returned ' + runRes.status);
-                btn.innerHTML = `<i data-lucide="check"></i> Done`;
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                    lucide.createIcons();
-                }, 2000);
-            } catch (err) {
-                btn.innerHTML = `<i data-lucide="x"></i> Error`;
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                    lucide.createIcons();
-                }, 2000);
-            }
-            lucide.createIcons();
-        }
-
-        // Simple table sorting
-        let sortAsc = true;
-        function sortTable(colIndex) {
-            const tbody = document.getElementById('table-body');
-            const rows = Array.from(tbody.querySelectorAll('tr'));
-            
-            rows.sort((a, b) => {
-                let valA = a.children[colIndex].textContent.trim();
-                let valB = b.children[colIndex].textContent.trim();
-                
-                // Try parsing as number
-                const numA = parseFloat(valA);
-                const numB = parseFloat(valB);
-                
-                if (!isNaN(numA) && !isNaN(numB)) {
-                    return sortAsc ? numA - numB : numB - numA;
-                }
-                
-                return sortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
-            });
-            
-            tbody.innerHTML = '';
-            rows.forEach(row => tbody.appendChild(row));
-            sortAsc = !sortAsc;
-        }
-
-        // Init
-        document.addEventListener('DOMContentLoaded', loadData);
-    </script>
+    lucide.createIcons();
+    loadData();
+</script>
 </body>
 </html>
 

@@ -290,31 +290,19 @@
         .btn-blue { background-color: var(--status-blue); color: white; }
         .btn-purple { background-color: var(--status-purple); color: white; }
         
-        /* Loading Overlay */
-        #loading {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(11, 14, 20, 0.8);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-            color: white;
-            font-size: 1.2rem;
-            display: none;
-        }
     </style>
     <script src="config.js"></script>
+<script src="data/sample.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/ui.js"></script>
+<link rel="stylesheet" href="css/shared.css">
 </head>
 <body>
     <div class="container">
         <!-- Header -->
         <div class="header glass-card" style="padding: 16px 24px;">
-            <h1><i data-lucide="coffee" style="color: var(--accent)"></i> Morning Operations Brief — September 27, 2026</h1>
-            <div class="connection-status">
-                <div class="status-dot" id="conn-dot"></div>
-                <span id="conn-text">Checking connection…</span>
-            </div>
+            <h1><i data-lucide="coffee" style="color: var(--accent)"></i> Morning Operations Brief</h1>
+            <span id="ct-source">Checking connection…</span>
         </div>
 
         <!-- Section 1: KPI Grid -->
@@ -324,42 +312,42 @@
                 <div class="kpi-icon-wrapper"><i data-lucide="file-text" class="icon-blue"></i></div>
                 <div class="kpi-content">
                     <h3>Active POs</h3>
-                    <p id="kpi-active">5</p>
+                    <p id="kpi-active">--</p>
                 </div>
             </div>
             <div class="kpi-card glass-card">
                 <div class="kpi-icon-wrapper"><i data-lucide="alert-triangle" class="icon-red"></i></div>
                 <div class="kpi-content">
                     <h3>Overdue POs</h3>
-                    <p id="kpi-overdue">1</p>
+                    <p id="kpi-overdue">--</p>
                 </div>
             </div>
             <div class="kpi-card glass-card">
                 <div class="kpi-icon-wrapper"><i data-lucide="truck" class="icon-sky"></i></div>
                 <div class="kpi-content">
                     <h3>Shipments In Transit</h3>
-                    <p id="kpi-transit">7</p>
+                    <p id="kpi-transit">--</p>
                 </div>
             </div>
             <div class="kpi-card glass-card">
                 <div class="kpi-icon-wrapper"><i data-lucide="clock" class="icon-red"></i></div>
                 <div class="kpi-content">
                     <h3>Delayed Shipments</h3>
-                    <p id="kpi-delayed">3</p>
+                    <p id="kpi-delayed">--</p>
                 </div>
             </div>
             <div class="kpi-card glass-card">
                 <div class="kpi-icon-wrapper"><i data-lucide="shield-alert" class="icon-amber"></i></div>
                 <div class="kpi-content">
                     <h3>Open Quality Cases</h3>
-                    <p id="kpi-quality">4</p>
+                    <p id="kpi-quality">--</p>
                 </div>
             </div>
             <div class="kpi-card glass-card">
                 <div class="kpi-icon-wrapper"><i data-lucide="file-warning" class="icon-red"></i></div>
                 <div class="kpi-content">
-                    <h3>Contracts Expiring &lt;30d</h3>
-                    <p id="kpi-contracts">2</p>
+                    <h3>Contracts Expiring in 30 Days</h3>
+                    <p id="kpi-contracts">--</p>
                 </div>
             </div>
         </div>
@@ -373,53 +361,10 @@
                         <th>Module</th>
                         <th>Status</th>
                         <th>Key Metric</th>
-                        <th>Last Run</th>
+                        <th>Data As Of</th>
                     </tr>
                 </thead>
                 <tbody id="table-body">
-                    <!-- Default content -->
-                    <tr>
-                        <td>Escalation Console</td>
-                        <td><div class="status-pill"><div class="dot green"></div>Healthy</div></td>
-                        <td>5 Active POs</td>
-                        <td>2 hrs ago</td>
-                    </tr>
-                    <tr>
-                        <td>Supplier Scorecard</td>
-                        <td><div class="status-pill"><div class="dot amber"></div>Warning</div></td>
-                        <td>2 at-risk suppliers</td>
-                        <td>1 day ago</td>
-                    </tr>
-                    <tr>
-                        <td>Freight Tracker</td>
-                        <td><div class="status-pill"><div class="dot red"></div>Alert</div></td>
-                        <td>3 delayed shipments</td>
-                        <td>4 hrs ago</td>
-                    </tr>
-                    <tr>
-                        <td>Quality Tracker</td>
-                        <td><div class="status-pill"><div class="dot red"></div>Alert</div></td>
-                        <td>1 supplier flagged (>5% defect)</td>
-                        <td>6 hrs ago</td>
-                    </tr>
-                    <tr>
-                        <td>Contract Manager</td>
-                        <td><div class="status-pill"><div class="dot amber"></div>Warning</div></td>
-                        <td>2 expiring in 30 days</td>
-                        <td>1 day ago</td>
-                    </tr>
-                    <tr>
-                        <td>Spend Tracker</td>
-                        <td><div class="status-pill"><div class="dot green"></div>Healthy</div></td>
-                        <td>78.4% budget utilized</td>
-                        <td>1 day ago</td>
-                    </tr>
-                    <tr>
-                        <td>Order Fulfillment</td>
-                        <td><div class="status-pill"><div class="dot green"></div>Healthy</div></td>
-                        <td>88.5% Perfect Order Rate</td>
-                        <td>3 hrs ago</td>
-                    </tr>
                 </tbody>
             </table>
         </div>
@@ -427,132 +372,88 @@
         <!-- Section 3: AI Executive Summary -->
         <h2 class="section-title"><i data-lucide="brain-circuit"></i> AI Executive Summary</h2>
         <div class="glass-card summary-content" id="ai-summary">
-            <p>Good morning. Your supply chain operations summary for September 27, 2026:</p>
-            
-            <p>📦 <strong>Procurement:</strong> 5 active POs tracked. 1 overdue (PO-2012 from Shakti Steel Corp — 3 days past ETA). The AI risk assessment has auto-drafted an escalation email pending your approval.</p>
-            
-            <p>🚚 <strong>Logistics:</strong> 7 shipments in transit, 3 delayed. Carrier C shows poorest OTD at 73%. Recommend scheduling a carrier performance review.</p>
-            
-            <p>🔬 <strong>Quality:</strong> 4 open quality cases. Shakti Steel Corp flagged critical with 10% defect rate across 3 incidents. SCAR recommended.</p>
-            
-            <p>📋 <strong>Contracts:</strong> 2 supplier contracts expiring within 34 days (Indus Spice, Kaveri Chemicals). Renewal discussions should be initiated this week.</p>
-            
-            <p>💰 <strong>Spend:</strong> YTD spend at ₹1.85 Cr (78.4% of budget). On track for Q3 but August overrun of 15% needs corrective action.</p>
-            
-            <p>📊 <strong>Fulfillment:</strong> 156 orders processed with 88.5% Perfect Order Rate. Kolkata hub cycle time needs attention.</p>
-            
-            <h4>Priority Actions Today:</h4>
-            <ol>
-                <li>Approve escalation email to Shakti Steel Corp</li>
-                <li>Initiate contract renewal for Indus Spice Traders</li>
-                <li>Schedule carrier review meeting with Carrier C</li>
-                <li>Review Kolkata warehouse staffing plan</li>
-            </ol>
         </div>
 
         <!-- Section 4: Quick Actions -->
         <div class="actions-row">
-            <button class="btn btn-primary" onclick="runAllAutomations()">
-                <i data-lucide="play"></i> Run All Automations
+            <button class="btn btn-primary" id="btn-run" onclick="runAutomation()">
+                <i data-lucide="play"></i> Run Digest
             </button>
-            <button class="btn btn-blue" onclick="alert('Not available in this demo. No PDF was created.')">
+            <button class="btn btn-blue" onclick="CT.toast('Not available in this demo. No PDF was created.', 'warn')">
                 <i data-lucide="download"></i> Export PDF Report
             </button>
-            <button class="btn btn-purple" onclick="alert('Not available in this demo. No email was sent.')">
+            <button class="btn btn-purple" onclick="CT.toast('Not available in this demo. No email was sent.', 'warn')">
                 <i data-lucide="mail"></i> Send Digest Email
             </button>
-            <button class="btn btn-secondary" onclick="fetchData()">
+            <button class="btn btn-secondary" onclick="refresh()">
                 <i data-lucide="refresh-cw"></i> Refresh Data
             </button>
         </div>
     </div>
 
-    <div id="loading">Running automations...</div>
 
     <script>
-        // Initialize Theme
-        function initTheme() {
-            const savedTheme = localStorage.getItem('sc-theme') || 'dark';
-            document.documentElement.setAttribute('data-theme', savedTheme);
-        }
-        initTheme();
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'dark');
+    const { esc } = CT;
+    const $ = (id) => document.getElementById(id);
+    const SAMPLE = window.CT_SAMPLE;
 
-        // Listen for theme changes from parent if in iframe, or standard storage event
-        window.addEventListener('storage', (e) => {
-            if (e.key === 'sc-theme') {
-                document.documentElement.setAttribute('data-theme', e.newValue);
-            }
-        });
+    const PARTS = ['escalation', 'freight', 'quality', 'contracts', 'spend', 'scorecard', 'fulfillment'];
 
-        // Initialize Icons
-        lucide.createIcons();
+    async function loadData() {
+        // Live only if the reply has every module in the same shape as data/sample.js
+        const live = await CT.load('digest-data', (d) => PARTS.every((k) => d[k]));
+        const d = live || SAMPLE, asOf = live?.as_of || SAMPLE.AS_OF;
+        CT.showSource(!!live, asOf);
 
-        const GET_WEBHOOK = `${N8N_BASE_URL}/webhook/digest-data`;
-        const POST_WEBHOOK = `${N8N_BASE_URL}/webhook/run-digest`;
+        // The same functions as the module pages
+        const pos = d.escalation.tracker.map((p) => CT.evaluatePO({ ...p }, asOf));
+        const e = CT.escalation(pos, d.escalation.unitCosts), f = CT.freight(d.freight.shipments), q = CT.quality(d.quality.incidents);
+        const c = CT.contracts(d.contracts.rows, asOf), s = CT.spend(d.spend), sc = CT.scorecard(d.scorecard.suppliers), o = CT.fulfillment(d.fulfillment);
 
-        function setConnectionStatus(isOnline) {
-            const dot = document.getElementById('conn-dot');
-            const text = document.getElementById('conn-text');
-            if (isOnline) {
-                dot.style.backgroundColor = 'var(--status-green)';
-                dot.style.boxShadow = '0 0 8px var(--status-green)';
-                text.textContent = 'Live Data';
-            } else {
-                dot.style.backgroundColor = 'var(--status-amber)';
-                dot.style.boxShadow = '0 0 8px var(--status-amber)';
-                text.textContent = 'Demo Data (Offline)';
-            }
-        }
+        const cards = { active: e.total, overdue: e.overdue, transit: f.inTransit, delayed: f.delayed, quality: q.open, contracts: c.expiring30 };
+        for (const [k, v] of Object.entries(cards)) $('kpi-' + k).textContent = v;
 
-        async function fetchData() {
-            try {
-                const response = await fetch(GET_WEBHOOK);
-                if (!response.ok) throw new Error('Network response was not ok');
-                const data = await response.json();
-                
-                // If the webhook provided data, we could populate it here.
-                // Assuming data structure matches requirements, but for now we fallback nicely.
-                if(data && data.kpis) {
-                   document.getElementById('kpi-active').textContent = data.kpis.active || 5;
-                   // ... update other DOM elements
-                }
+        const rows = [
+            ['Escalation Console', e.escalated ? 'Alert' : 'Healthy', `${e.escalated} of ${e.total} POs escalated`],
+            ['Supplier Scorecard', sc.atRisk.length ? 'Warning' : 'Healthy', `${sc.atRisk.length} supplier(s) at grade C or D`],
+            ['Freight Tracker', f.delayed ? 'Alert' : 'Healthy', `${f.delayed} delayed shipments`],
+            ['Quality Tracker', q.flagged.length ? 'Alert' : 'Healthy', `${q.flagged.length} supplier(s) above ${q.limit}% rejects`],
+            ['Contract Manager', c.expiring30 ? 'Alert' : c.soon.length ? 'Warning' : 'Healthy', `${c.soon.length} expiring in 60 days`],
+            ['Spend Tracker', s.variance > 0 ? 'Warning' : 'Healthy', `${s.used}% of budget used`],
+            ['Order Fulfillment', o.perfectRate >= 90 ? 'Healthy' : 'Warning', `${o.perfectRate}% perfect order rate`]
+        ];
+        const dot = { Healthy: 'green', Warning: 'amber', Alert: 'red' };
+        $('table-body').innerHTML = rows.map(([name, status, metric]) => `
+            <tr><td>${name}</td><td><div class="status-pill"><div class="dot ${dot[status]}"></div>${status}</div></td><td>${metric}</td><td>${esc(asOf)}</td></tr>`).join('');
 
-                setConnectionStatus(true);
-            } catch (error) {
-                console.log('Using mock data due to fetch error:', error);
-                setConnectionStatus(false);
-                // Keep the hardcoded HTML defaults
-            }
-        }
+        const slow = [...f.carriers].sort((a, b) => b.delayed - a.delayed)[0];
+        const actions = [
+            ...e.pendingRows.map((p) => `Review the escalation email for PO ${esc(p.PO_Number)} (${esc(p.Supplier_Name)})`),
+            ...q.flagged.map((x) => `Raise a corrective action request with ${esc(x.name)}`),
+            ...(slow.delayed ? [`Review delayed shipments with ${esc(slow.carrier)}`] : []),
+            ...c.soon.map((x) => `Start the renewal for ${esc(x.supplier)}`)
+        ];
+        CT.summary($('ai-summary'), live?.ai_narrative, `
+            <p>Summary for ${esc(asOf)}:</p>
+            <p>📦 <strong>Procurement:</strong> ${e.total} active POs, ${e.overdue} overdue. ${e.escalated} are escalated: ${e.approved} approved and ${e.pending} waiting for approval.</p>
+            <p>🚚 <strong>Logistics:</strong> ${f.inTransit} shipments in transit and ${f.delayed} delayed. ${slow.delayed ? `${esc(slow.carrier)} has ${slow.delayed} of the ${f.delayed} delays.` : ''}</p>
+            <p>🔬 <strong>Quality:</strong> ${q.open} open cases. ${q.flagged.map((x) => `${esc(x.name)} has a reject rate of ${x.rate}% over ${x.incidents.length} incidents.`).join(' ')}</p>
+            <p>📋 <strong>Contracts:</strong> ${c.expiring30} expire in 30 days. ${c.soon.map((x) => `${esc(x.supplier)}: ${x.days} days left.`).join(' ')}</p>
+            <p>💰 <strong>Spend:</strong> ${CT.lakhs(s.actual)}, ${s.used}% of budget. ${esc(s.worst.month)} had the largest overrun (+${s.worst.varPct}%).</p>
+            <p>📊 <strong>Fulfillment:</strong> ${o.total} orders, ${o.perfectRate}% perfect order rate on delivered orders, ${o.pendingDispatch} not yet shipped.</p>
+            <h4>Priority actions:</h4><ol>${actions.map((a) => `<li>${a}</li>`).join('')}</ol>`);
+        return !!live;
+    }
 
-        async function runAllAutomations() {
-            const loading = document.getElementById('loading');
-            loading.style.display = 'flex';
-            
-            try {
-                // Post to the specific run-digest webhook
-                const response = await fetch(POST_WEBHOOK, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'run_all', timestamp: new Date().toISOString() })
-                });
-                
-                if (response.ok) {
-                    alert('Automations triggered successfully!');
-                    fetchData(); // Refresh data after run
-                } else {
-                    throw new Error('Webhook error');
-                }
-            } catch (error) {
-                alert('The n8n backend is offline, so nothing was run. Showing demo data only.');
-                console.error(error);
-            } finally {
-                loading.style.display = 'none';
-            }
-        }
+    async function refresh() {
+        const live = await loadData();
+        CT.toast(live ? 'Data refreshed.' : 'Backend not available. Still showing sample data.', live ? 'ok' : 'warn');
+    }
+    function runAutomation() { CT.run($('btn-run'), 'run-digest', loadData); }
 
-        // Initial Data Fetch
-        document.addEventListener('DOMContentLoaded', fetchData);
-    </script>
+    lucide.createIcons();
+    loadData();
+</script>
 </body>
 </html>

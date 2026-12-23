@@ -309,17 +309,18 @@
         .positive-val { color: var(--red); }
     </style>
     <script src="config.js"></script>
+<script src="data/sample.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/ui.js"></script>
+<link rel="stylesheet" href="css/shared.css">
 </head>
 <body>
 
     <div class="header">
         <h1><i data-lucide="bar-chart-2"></i> Supplier Scorecard</h1>
         <div class="header-actions">
-            <div class="connection-status">
-                <div class="dot" id="statusDot"></div>
-                <span id="statusText">Checking connection…</span>
-            </div>
-            <button class="btn-run" onclick="runAutomation()">
+            <span id="ct-source">Checking connection…</span>
+            <button class="btn-run" id="btn-run" onclick="runAutomation()">
                 <i data-lucide="play" size="18"></i> Run Automation
             </button>
         </div>
@@ -361,197 +362,86 @@
     <div class="ai-narrative">
         <h2><i data-lucide="sparkles" class="ai-icon"></i> AI Performance Narrative</h2>
         <div class="card">
-            <div class="ai-text">
-                <strong>Portfolio Health: Moderate.</strong> The supplier base shows a healthy mix with 3 Grade-A suppliers covering 62% of procurement volume. However, <strong>Shakti Steel Corp (Grade D)</strong> requires immediate intervention — their defect rate of 10% and OTIF of 62% are significantly below SLA targets. Recommended action: Initiate a Supplier Corrective Action Request (SCAR) for Shakti Steel and begin qualification of an alternate steel supplier within 30 days. Gujarat Oils and Indus Spice are trending downward and should be placed on enhanced monitoring.
+            <div class="ai-text" id="ai-text">
             </div>
         </div>
     </div>
     
-    <div class="toast" id="toast">
-        <i data-lucide="check-circle" color="var(--green)"></i>
-        <span id="toastMsg">Automation triggered successfully.</span>
-    </div>
-
     <script>
-        // Theme initialization
-        const theme = localStorage.getItem('sc-theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', theme);
-        
-        // Initialize Icons
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'dark');
+    const { esc } = CT;
+    const $ = (id) => document.getElementById(id);
+    const SAMPLE = window.CT_SAMPLE;
+
+    let chart = null;
+
+    async function loadData() {
+        const live = await CT.load('scorecard-data', (d) => d.suppliers?.[0]?.name && d.suppliers[0].otif !== undefined);
+        const m = CT.scorecard((live || SAMPLE.scorecard).suppliers);
+        CT.showSource(!!live, live?.as_of || SAMPLE.AS_OF);
+        renderCards(m); renderTable(m.rows); renderChart(m.rows.slice(0, 5));
+        CT.summary($('ai-text'), live?.ai_narrative, summaryHtml(m));
         lucide.createIcons();
+    }
 
-        // Data
-        const kpiData = [
-            { title: "Total Suppliers", icon: "building-2", value: 8, colorClass: "" },
-            { title: "Avg OTIF", icon: "check-circle", value: "82.4%", colorClass: "kpi-color-green" },
-            { title: "Avg Quality Score", icon: "shield-check", value: "88.1%", colorClass: "" },
-            { title: "Suppliers at Risk", icon: "alert-triangle", value: 2, colorClass: "kpi-color-red" }
-        ];
+    function renderCards(m) {
+        const tone = (v) => v >= 80 ? 'kpi-color-green' : v >= 60 ? 'kpi-color-amber' : 'kpi-color-red';
+        const card = (label, icon, value, cls) => `
+            <div class="card kpi-card">
+                <div class="kpi-header"><span>${label}</span><i data-lucide="${icon}" class="kpi-icon"></i></div>
+                <div class="kpi-value ${cls}">${value}</div>
+            </div>`;
+        $('kpiGrid').innerHTML =
+            card('Total Suppliers', 'building-2', m.total, '') +
+            card('Avg OTIF', 'check-circle', m.avgOtif + '%', tone(m.avgOtif)) +
+            card('Avg Quality Score', 'shield-check', m.avgQuality + '%', tone(m.avgQuality)) +
+            card('Suppliers at Risk (grade C or D)', 'alert-triangle', m.atRisk.length, m.atRisk.length ? 'kpi-color-red' : 'kpi-color-green');
+    }
 
-        const tableData = [
-            { name: "Bharat Chemicals Ltd", grade: "A", otif: 85.2, quality: 92.0, costVar: -1.2, lead: 5.8, commentary: "Strong performer. Consistent delivery and quality..." },
-            { name: "Shakti Steel Corp", grade: "D", otif: 62.0, quality: 71.3, costVar: 8.5, lead: 9.2, commentary: "Significant quality issues. 3 incidents in past..." },
-            { name: "Rajput Polymers", grade: "A", otif: 91.4, quality: 95.1, costVar: -0.3, lead: 4.5, commentary: "Top-tier supplier. Zero defects this quarter..." },
-            { name: "Gujarat Oils Ltd", grade: "B", otif: 78.0, quality: 85.5, costVar: 2.1, lead: 7.1, commentary: "Adequate performance but lead time trending up..." },
-            { name: "Palash Valley Foods", grade: "A", otif: 88.3, quality: 90.2, costVar: 0.8, lead: 5.2, commentary: "Reliable food staples supplier. Minor cost..." },
-            { name: "Tamil Packaging Co", grade: "B", otif: 75.0, quality: 82.0, costVar: 3.4, lead: 6.8, commentary: "Packaging quality inconsistent in monsoon..." },
-            { name: "Indus Spice Traders", grade: "C", otif: 68.5, quality: 78.0, costVar: 5.2, lead: 8.5, commentary: "Frequent short-deliveries. Needs supplier dev..." },
-            { name: "NorthStar Logistics", grade: "B", otif: 79.0, quality: 88.0, costVar: 1.0, lead: 6.0, commentary: "Good quality but OTIF affected by transit..." }
-        ];
+    function renderTable(rows) {
+        $('tableBody').innerHTML = rows.map((r) => {
+            const cost = parseFloat(r.costVar) || 0;
+            return `
+            <tr>
+                <td style="font-weight: 500;">${esc(r.name)}</td>
+                <td><span class="badge badge-${r.grade}" title="Score ${r.score.toFixed(1)}">${r.grade}</span></td>
+                <td>${r.parts.otif.toFixed(1)}</td><td>${r.parts.quality.toFixed(1)}</td>
+                <td class="${cost > 0 ? 'positive-val' : 'negative-val'}">${cost > 0 ? '+' : ''}${cost.toFixed(1)}</td>
+                <td>${r.lead.toFixed(1)}</td>
+                <td class="truncate" title="${esc(r.commentary)}">${esc(r.commentary)}</td>
+            </tr>`;
+        }).join('');
+    }
 
+    function summaryHtml(m) {
+        const low = m.atRisk.map((r) => `<strong>${esc(r.name)} (grade ${r.grade})</strong> has OTIF of ${r.parts.otif.toFixed(1)}% and a quality score of ${r.parts.quality.toFixed(1)}%.`).join(' ');
+        return `<p>${m.gradeA} of ${m.total} suppliers are grade A. Average OTIF is ${m.avgOtif}% and average quality is ${m.avgQuality}%.</p>
+            <p>${low ? low + ' Recommended: raise a corrective action request and start qualifying a backup supplier.' : 'No supplier is below grade B.'}</p>`;
+    }
 
-        function renderDashboard(data) {
-            const kpiGrid = document.getElementById('kpiGrid');
-            kpiGrid.innerHTML = data.kpis.map(kpi => `
-                <div class="card kpi-card">
-                    <div class="kpi-header">
-                        <span>${kpi.title}</span>
-                        <i data-lucide="${kpi.icon}" class="kpi-icon"></i>
-                    </div>
-                    <div class="kpi-value ${kpi.colorClass || ''}">${kpi.value}</div>
-                </div>
-            `).join('');
-            lucide.createIcons();
-            renderTableBody(data.table);
-            renderChart();
-        }
-
-        function renderTableBody(data) {
-            const tbody = document.getElementById('tableBody');
-            tbody.innerHTML = data.map(row => {
-                const costVar = parseFloat(row.costVar || row.Cost_Variance_Pct || 0);
-                const leadDays = parseFloat(row.leadDays || row.lead || row.Avg_Lead_Days || 0);
-                const commentary = row.commentary || row.AI_Commentary || '';
-                const costClass = costVar > 0 ? 'positive-val' : 'negative-val';
-                const costPrefix = costVar > 0 ? '+' : '';
-                return `
-                <tr>
-                    <td style="font-weight: 500;">${row.name || row.Supplier_Name}</td>
-                    <td><span class="badge badge-${row.grade}">${row.grade}</span></td>
-                    <td>${parseFloat(row.otif || row.OTIF_Pct || 0).toFixed(1)}</td>
-                    <td>${parseFloat(row.quality || row.Quality_Pct || 0).toFixed(1)}</td>
-                    <td class="${costClass}">${costPrefix}${costVar.toFixed(1)}</td>
-                    <td>${leadDays.toFixed(1)}</td>
-                    <td class="truncate" title="${commentary}">${commentary}</td>
-                </tr>
-                `;
-            }).join('');
-        }
-
-        let myRadarChart = null;
-        function renderChart() {
-            if (myRadarChart) myRadarChart.destroy();
-            const ctx = document.getElementById('radarChart').getContext('2d');
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            const gridColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
-            const textColor = isDark ? '#7A7670' : '#6B7280';
-            const colors = ['#3B82F6','#EF4444','#10B981','#F59E0B','#8B5CF6'];
-            const mockSuppliers = [
-                { label: 'Bharat Chemicals', data: [85, 92, 88, 78] },
-                { label: 'Shakti Steel Corp', data: [62, 71, 55, 65] },
-                { label: 'Rajput Polymers', data: [91, 95, 82, 88] },
-                { label: 'Gujarat Oils Ltd', data: [78, 85, 90, 72] },
-                { label: 'Palash Valley Foods', data: [88, 90, 85, 82] }
-            ];
-            myRadarChart = new Chart(ctx, {
-                type: 'radar',
-                data: {
-                    labels: ['OTIF', 'Quality', 'Cost', 'Lead Time'],
-                    datasets: mockSuppliers.map((s, i) => ({
-                        label: s.label, data: s.data,
-                        borderColor: colors[i], backgroundColor: colors[i].replace(')', ', 0.1)').replace('rgb', 'rgba'),
-                        pointBackgroundColor: colors[i]
-                    }))
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    scales: { r: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { display: false }, pointLabels: { color: textColor, font: { size: 12 } } } },
-                    plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12, padding: 16 } } }
-                }
-            });
-        }
-
-        async function fetchData() {
-            try {
-                const response = await fetch(`${N8N_BASE_URL}/webhook/scorecard-data?t=` + new Date().getTime());
-                if (!response.ok) throw new Error('Network response was not ok');
-                const data = await response.json();
-                
-                const kpis = [
-                    { title: 'Total Suppliers', icon: 'building-2', value: data.summary.total_suppliers },
-                    { title: 'Avg OTIF', icon: 'check-circle', value: data.summary.avg_otif + '%', colorClass: parseFloat(data.summary.avg_otif) > 80 ? 'text-green' : (parseFloat(data.summary.avg_otif) > 60 ? 'text-amber' : 'text-red') },
-                    { title: 'Avg Quality Score', icon: 'shield-check', value: data.summary.avg_quality + '%' },
-                    { title: 'Suppliers at Risk', icon: 'alert-triangle', value: data.summary.at_risk_count, colorClass: data.summary.at_risk_count > 0 ? 'text-red' : 'text-green' }
-                ];
-                
-                if (data.ai_narrative) {
-                    document.querySelector('.ai-text').innerText = data.ai_narrative;
-                }
-
-                renderDashboard({ kpis: kpis, table: data.suppliers, chartData: data.chartData });
-                setStatus(true);
-            } catch (error) {
-                console.log('Using fallback mock data');
-                renderDashboard({ kpis: kpiData, table: tableData });
-                setStatus(false);
+    function renderChart(rows) {
+        if (chart) chart.destroy();
+        const colors = ['#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6'];
+        chart = new Chart($('radarChart').getContext('2d'), {
+            type: 'radar',
+            data: {
+                labels: ['OTIF', 'Quality', 'Cost', 'Lead Time'],
+                datasets: rows.map((r, i) => ({ label: r.name, data: Object.values(r.parts), borderColor: colors[i], backgroundColor: colors[i] + '1A', pointBackgroundColor: colors[i] }))
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: { r: { beginAtZero: true, max: 100, grid: { color: CT.css('--line') }, ticks: { display: false }, pointLabels: { color: CT.css('--muted'), font: { size: 12 } } } },
+                plugins: { legend: { position: 'bottom', labels: { color: CT.css('--muted'), boxWidth: 12, padding: 16 } } }
             }
-        }
+        });
+    }
 
-        function setStatus(isOnline) {
-            const dot = document.getElementById('statusDot');
-            const text = document.getElementById('statusText');
-            if(isOnline) {
-                dot.style.backgroundColor = 'var(--green)';
-                dot.style.boxShadow = '0 0 8px var(--green)';
-                text.textContent = 'Live Data';
-            } else {
-                dot.style.backgroundColor = 'var(--amber)';
-                dot.style.boxShadow = '0 0 8px var(--amber)';
-                text.textContent = 'Demo Data (Offline)';
-            }
-        }
-        
-        let sortDirection = true;
-        let currentTableData = [];
-        function sortTable(col) {
-            const keys = ['name', 'grade', 'otif', 'quality', 'costVar', 'leadDays'];
-            currentTableData.sort((a, b) => {
-                const av = a[keys[col]] || 0, bv = b[keys[col]] || 0;
-                return sortDirection ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
-            });
-            sortDirection = !sortDirection;
-            renderTableBody(currentTableData);
-        }
+    function sortTable(col) { CT.sortTable('tableBody', col); }
+    function runAutomation() { CT.run($('btn-run'), 'run-scorecard', loadData); }
 
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toastMsg').textContent = message;
-            toast.classList.add('show');
-            setTimeout(() => { toast.classList.remove('show'); }, 3000);
-        }
-
-        async function runAutomation() {
-            try {
-                const response = await fetch(`${N8N_BASE_URL}/webhook/run-scorecard`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'run', timestamp: new Date().toISOString() })
-                });
-                
-                if(response.ok) {
-                    showToast('Automation workflow started successfully. Refreshing data...');
-                    setTimeout(fetchData, 2000);
-                } else {
-                    showToast('Failed to trigger automation.');
-                }
-            } catch (error) {
-                showToast('Backend offline: automation was NOT run (demo data only).');
-            }
-        }
-
-        // Init
-        document.addEventListener('DOMContentLoaded', fetchData);
-    </script>
+    lucide.createIcons();
+    loadData();
+</script>
 </body>
 </html>
 
