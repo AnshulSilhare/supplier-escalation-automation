@@ -23,6 +23,36 @@ window.Chart = window.Chart || class { static defaults = {}; destroy() {} };
 window.N8N_BASE_URL = N8N_BASE_URL;
 window.getWebhookUrl = getWebhookUrl;
 
+// ---- Token for Run and Approve ------------------------------------------------
+// Only used with live data. The person types the token. It stays in this tab's memory:
+// it is never in the code, the page address or the browser storage.
+(function () {
+    let token = '';
+    window.ctForgetToken = function () { token = ''; };
+    window.ctAskToken = function () {
+        if (token) return Promise.resolve(token);
+        return new Promise((resolve) => {
+            const d = document.createElement('dialog');
+            d.id = 'ct-token';
+            d.style.cssText = 'margin:auto;border:1px solid #4b5563;border-radius:12px;padding:20px;width:min(360px,90vw);background:#111827;color:#f9fafb;font:14px/1.5 system-ui,sans-serif;';
+            d.innerHTML = '<form method="dialog"><label for="ct-token-input" style="font-weight:600;">Approval token</label>' +
+                '<p style="margin:4px 0 12px;color:#d1d5db;">Only the owner of this project can run workflows or approve emails.</p>' +
+                '<input id="ct-token-input" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #6b7280;background:#1f2937;color:#f9fafb;font:inherit;">' +
+                '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">' +
+                '<button type="button" id="ct-token-cancel" style="padding:8px 14px;border-radius:8px;border:1px solid #6b7280;background:none;color:inherit;font:inherit;cursor:pointer;">Cancel</button>' +
+                '<button value="ok" style="padding:8px 14px;border-radius:8px;border:0;background:#2563eb;color:#fff;font:inherit;font-weight:600;cursor:pointer;">Continue</button></div></form>';
+            document.body.appendChild(d);
+            d.querySelector('#ct-token-cancel').onclick = () => d.close('');
+            d.addEventListener('close', () => {
+                token = d.returnValue === 'ok' ? d.querySelector('input').value.trim() : '';
+                d.remove();
+                resolve(token);
+            });
+            d.showModal();
+        });
+    };
+})();
+
 // ---- Honest demo-data banner -------------------------------------------------
 // Pages ship with embedded sample data used when the n8n backend is unreachable.
 // This wrapper detects failed calls to the backend (network error, timeout, or
@@ -69,8 +99,8 @@ window.getWebhookUrl = getWebhookUrl;
         return nativeFetch(input, opts).then(
             (res) => {
                 clearTimeout(timer);
+                if (method !== 'GET') return res;   // a refused Run or Approve does not turn live data into sample data
                 if (!res.ok) { showBanner(); return res; }
-                if (method !== 'GET') return res;
                 // A 200 with an empty body ('', {}, []) means the workflow ran but returned
                 // no data. Treat as unavailable so the page falls back to its sample data.
                 return res.clone().text().then((t) => {
@@ -82,7 +112,7 @@ window.getWebhookUrl = getWebhookUrl;
                     return res;
                 });
             },
-            (err) => { clearTimeout(timer); showBanner(); throw err; }
+            (err) => { clearTimeout(timer); if (method === 'GET') showBanner(); throw err; }
         );
     };
 })();

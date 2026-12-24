@@ -51,6 +51,7 @@ Each criterion that is true adds 1 point.
 - An at-risk order is marked `PENDING` with its draft email. Nothing goes to the supplier yet.
 - **Approve** sends the stored draft. **Decline** sends nothing.
 - An order can be decided once. A second click does not send a second email.
+- With live data, **Run** and **Approve** ask for a token. n8n refuses the request without it. The token is never stored in the page.
 - The audit log keeps the time, order, supplier, risk level, action and decision.
 
 ## What happens when something fails
@@ -59,12 +60,13 @@ Each criterion that is true adds 1 point.
 |---|---|
 | AI does not answer | Uses a standard email written from the rules |
 | Google Sheets does not answer | Tries again |
+| Gmail does not send | Puts the order back to `PENDING` and tells the reviewer |
 | A workflow stops | Sends an alert email |
 | Unknown order, or no supplier email | Refuses the approval and gives the reason |
 | n8n is asleep or offline | Dashboards show sample data with a banner |
 | Chart or icon library is blocked | Dashboards still show their numbers |
 
-The last two were tested in a browser. The others are in the workflow files and still need a test in a full run.
+The last two were tested in a browser. The AI, Gmail and approval cases were tested by running the workflow files in a small test runner with stand-ins for Sheets, Gmail and Gemini. All of them still need a full run in n8n.
 
 ## What is real, sample and not built
 
@@ -73,7 +75,7 @@ The last two were tested in a browser. The others are in the workflow files and 
 | **Works in the demo** | 8 dashboards and a home page. Every card is calculated from the rows under it. Approve and Decline change the page only |
 | **Sample** | All companies, orders, prices and dates, and the summaries on the pages |
 | **In the repo, not yet proven end to end** | 11 n8n workflows, including the approval email and the audit log |
-| **Known gaps** | Six dashboards need their workflows to send a newer data format before they can show live data. The AI model name in the workflows also needs an update |
+| **Known gaps** | The sheet is a fixed sample dataset, so the workflows check it against a fixed date. Anyone can read the dashboard data while n8n is running, so email addresses are hidden in it |
 | **Not built** | User login, supplier replies, ERP connection |
 
 ## Screens
@@ -95,15 +97,17 @@ python -m http.server 8000
 ```
 
 - Pages: http://localhost:8000/public/index.html
-- Tests: http://localhost:8000/tests/cards.test.html (compares each card with its rows)
+- Card tests: http://localhost:8000/tests/cards.test.html (compares each card with its rows)
+- Workflow tests: http://localhost:8000/tests/workflows.test.html (runs the n8n files without n8n)
 
 **Automation.** You need n8n, a Google Sheet, Gmail and a Gemini API key.
 
-1. Import the files in `workflows/` into n8n.
-2. Connect your own Google, Gmail and Gemini accounts, and choose your own sheet.
-3. Replace the alert and recap email addresses with yours.
-4. Put your own test inbox in the supplier email column **before** you start anything. Approving an order sends a real email.
-5. Set your n8n address in `public/config.js`.
+1. In n8n, create a **Header Auth** credential called `Control Tower token`. Name: `X-Run-Token`. Value: a long random text.
+2. Import the files in `workflows/`. They work with n8n 1.123.
+3. Connect your own Google, Gmail and Gemini accounts, and choose your own sheet.
+4. Replace the alert and recap email addresses with yours.
+5. Put your own test inbox in the supplier email column **before** you start anything. Approving an order sends a real email.
+6. Set your n8n address in `public/config.js`.
 
 **Where things are**
 
@@ -113,7 +117,7 @@ python -m http.server 8000
 | `public/js/metrics.js` | Every calculation, shared by all pages |
 | `public/js/ui.js` | Data loading, messages and the Run button |
 | `workflows/` | 11 n8n workflow files |
-| `tests/` | Card tests |
+| `tests/` | Card tests and workflow tests |
 
 ## Author
 

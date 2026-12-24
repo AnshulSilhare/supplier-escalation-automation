@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<!-- Runs the n8n workflow files against sample rows, without n8n, Google, Gmail or Gemini.
+     A small runner follows the connections and executes the real code and expressions in each file.
+     Sheets are kept in memory. Emails are only recorded. The AI step returns a fixed text or fails on purpose.
+     Run from the repo folder:  python -m http.server 8000
+     Then open:                 http://localhost:8000/tests/workflows.test.html
+     This does not replace a real run in n8n. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Workflow tests</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; }
+  table { border-collapse: collapse; margin-top: 12px; }
+  td, th { border: 1px solid #ccc; padding: 4px 10px; text-align: left; }
+  .fail { background: #ffd9d9; }
+</style>
+</head>
+<body>
+<h1 id="result">Running…</h1>
+<table><thead><tr><th>Area</th><th>Check</th><th>Expected</th><th>Got</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table>
+<script src="../public/data/sample.js"></script>
+<script src="../public/js/metrics.js"></script>
+<script>
+const FILES = ['PO Automation', 'PO Automation - Approve Webhook', 'PO Automation - Dashboard API', 'PO Automation - Error Handler',
+  'Digest_Workflow', 'Scorecard_Workflow', 'Quality_Workflow', 'Freight_Workflow', 'Contracts_Workflow', 'Spend_Workflow', 'Fulfillment_Workflow'];
+const S = CT_SAMPLE, clone = (o) => JSON.parse(JSON.stringify(o));
+const results = [];
+const check = (area, name, expected, got) => results.push({ area, name, expected: JSON.stringify(expected), got: JSON.stringify(got), ok: JSON.stringify(expected) === JSON.stringify(got) });
+
+// ── Sheet rows, made from the sample data with the sheet's own column names ──
+function makeSheet() {
+  const months = S.spend.months, spend = [];
+  Object.entries(S.spend.categories).forEach(([c, vals]) => vals.forEach((v, i) => spend.push({ Month: `2026-0${i + 4}-01`, Category: c, Supplier_Name: 'Others', Month_Budget_Lakhs: months[i].budget, Actual_Lakhs: v })));
+  return clone({
+    PO_Tracker: S.escalation.tracker.map((p) => ({ ...p, PO_Number: Number(p.PO_Number), Supplier_Email: 'test-inbox@example.com', Buyer_Owner_Email: 'buyer@example.com',
+      Unit_Cost: S.escalation.unitCosts[p.SKU], Approval_State: '', Last_Action: '', Last_Action_Timestamp: '', Drafted_Email: '', Risk_Level: '', Runway_History: '' })),
+    Execution_Log: [], Risk_Brief: [],
+    Supplier_Scorecard: S.scorecard.suppliers.map((r) => ({ Supplier_Name: r.name, OTIF_Pct: r.otif, Quality_Pct: r.quality, Cost_Variance_Pct: r.costVar, Avg_Lead_Days: r.lead, Commentary: r.commentary })),
+    Quality_Incidents: S.quality.incidents.map((r) => ({ Incident_ID: r.id, Date: r.date, Supplier: r.supplier, SKU: r.sku, Qty_Received: r.qtyRcv, Qty_Rejected: r.qtyRej, Defect_Type: r.type, Severity: r.severity, Status: r.status, Notes: r.ai })),
+    Freight_Tracker: S.freight.shipments.map((r) => ({ Shipment_ID: r.id, PO_Number: r.po, Carrier: r.carrier, Origin: r.origin, Destination: r.dest, Ship_Date: r.shipDate, ETA: r.eta, Actual_Date: r.deliveredOn || '', Status: r.status })),
+    Contracts: S.contracts.rows.map((r) => ({ Contract_ID: r.id, Supplier_Name: r.supplier, Contract_Type: r.type, Start_Date: r.start, Expiry_Date: r.end, Annual_Value_Lakhs: r.valueLakhs, Payment_Terms: r.terms, SLA_Target: r.sla })),
+    Spend_Data: spend,
+    Order_Fulfillment: S.fulfillment.orders.map((r, i) => ({ Order_ID: r.id, Customer: r.customer, Region: r.region, SKU: r.sku, Qty: r.qty, Order_Date: r.date, Status: r.status, Cycle_Days: r.days, Perfect_Order: i < 4 ? 'Yes' : 'No' }))
+  });
+}
+
+// ── A small workflow runner ──
+const now = () => ({ toISO: () => new Date().toISOString(), toFormat: () => new Date().toISOString().slice(0, 10), toString: () => new Date().toISOString() });
+async function run(wf, startName, world, input = {}) {
+  const ran = {}, nodes = Object.fromEntries(wf.nodes.map((n) => [n.name, n]));
+  const inputs = (name) => Object.values(wf.connections).flatMap((c) => c.main || []).flat().filter((t) => t && t.node === name).length;
+  const waiting = {};
+  let response = null;
+  const $for = (i) => (name) => {
+    const items = ran[name];
+    const need = () => { if (!items) throw new Error(`Node ${name} has not run`); return items; };
+    return { all: need, first: () => need()[0], isExecuted: !!items,
+      get item() { const list = need(), src = i?.src?.[name]; return src !== undefined ? list[src] : list[0]; } };
+  };
+  const evalText = (text, item) => {
+    if (typeof text !== 'string' || text[0] !== '=') return text;
+    const one = (code) => new Function('$json', '$', '$now', `return (${code})`)(item.json, $for(item), now());
+    const whole = /^=\{\{([\s\S]*)\}\}$/.exec(text);
+    if (whole && !whole[1].includes('}}')) return one(whole[1]);
+    return text.slice(1).replace(/\{\{([\s\S]*?)\}\}/g, (_, code) => one(code));
+  };
+  const values = (n, item) => Object.fromEntries(Object.entries(n.parameters.columns.value).map(([k, v]) => [k, evalText(v, item)]));
+  const table = (n) => { const t = world.sheet[n.parameters.sheetName.value]; if (!t) throw new Error('No tab ' + n.parameters.sheetName.value); return t; };
+
+  async function exec(n, items) {
+    const p = n.parameters, type = n.type.split('.').pop(), list = n.executeOnce ? items.slice(0, 1) : items;
+    if (type === 'code') {
+      const F = Object.getPrototypeOf(async function () {}).constructor;
+      const out = await new F('$input', '$', '$getWorkflowStaticData', '$now', p.jsCode)({ all: () => items, first: () => items[0] }, $for(items[0]), () => (world.memory[wf.name] ||= {}), now());
+      return [out];
+    }
+    if (type === 'if') {
+      const c = p.conditions.conditions[0], yes = [], no = [];
+      list.forEach((it) => { const v = evalText(c.leftValue, it); ((c.operator.type === 'boolean' ? v === true : v === c.rightValue) ? yes : no).push(it); });
+      return [yes, no];
+    }
+    if (type === 'googleSheets') {
+      const t = table(n);
+      if (!p.operation || p.operation === 'read') {
+        const f = p.filtersUI?.values?.[0];
+        const rows = f ? t.filter((r) => String(r[f.lookupColumn]) === String(evalText(f.lookupValue, list[0]))) : t;
+        return [rows.length ? rows.map((r) => ({ json: clone(r) })) : n.alwaysOutputData ? [{ json: {} }] : []];
+      }
+      return [list.map((it) => {
+        const v = values(n, it);
+        if (p.operation === 'append') t.push(clone(v));
+        else { const row = t.find((r) => String(r.PO_Number) === String(v.PO_Number)); if (row) Object.assign(row, clone(v)); }
+        return { json: v };
+      })];
+    }
+    if (type === 'gmail') {
+      if (world.gmailDown && n.onError === 'continueErrorOutput') return [[], list.map((it) => ({ json: { error: 'Gmail is down' } }))];
+      return [list.map((it) => { const mail = { to: evalText(p.sendTo, it), subject: evalText(p.subject, it), body: evalText(p.message, it) }; world.mails.push(mail); return { json: { id: 'mail-' + world.mails.length } }; })];
+    }
+    if (type === 'chainLlm') {
+      return [list.map((it) => {
+        const prompt = evalText(p.text, it); world.prompts.push(prompt);
+        if (world.aiDown) return { json: { error: 'AI is down' } };
+        return p.hasOutputParser ? { json: { output: { supplier_email_body: 'AI draft for ' + it.json.PO_Number } } } : { json: { text: 'AI text' } };
+      })];
+    }
+    if (type === 'merge') return [items];
+    if (type === 'respondToWebhook') {
+      const body = p.respondWith === 'json' ? JSON.parse(evalText(p.responseBody, items[0])) : items[0].json;
+      response = { status: Number(evalText(p.options.responseCode ?? 200, items[0])), body: clone(body) };
+      return [items];
+    }
+    throw new Error('Runner does not know node type ' + type);
+  }
+  async function step(name, items) {
+    const n = nodes[name];
+    if (n.type.endsWith('.merge')) {   // waits for the branches that have data
+      (waiting[name] ||= []).push(...items); return;
+    }
+    const outs = await exec(n, items);
+    await pass(name, items, outs);
+  }
+  async function pass(name, items, outs) {
+    const all = [];
+    outs.forEach((o) => o.forEach((it, k) => { const from = items.length === o.length ? items[k] : outs.length > 1 ? it : items[0]; it.src = { ...(from?.src || {}), ...(it.src || {}) }; all.push(it); }));
+    ran[name] = all; all.forEach((it, k) => { it.src = { ...it.src, [name]: k }; });
+    for (const [i, o] of outs.entries()) {
+      if (!o.length) continue;
+      for (const t of (wf.connections[name]?.main?.[i] || [])) await step(t.node, o.map((x) => ({ json: x.json, src: x.src })));
+    }
+  }
+  await pass(startName, [], [[{ json: input }]]);
+  for (const [name, items] of Object.entries(waiting)) await pass(name, items, [items]);
+  return response;
+}
+
+(async () => {
+  const wf = {}, text = {};
+  await Promise.all(FILES.map(async (f) => { text[f] = await (await fetch(`../workflows/${encodeURIComponent(f)}.json`, { cache: 'no-store' })).text(); wf[f] = JSON.parse(text[f]); }));
+  const metrics = (await (await fetch('../public/js/metrics.js', { cache: 'no-store' })).text()).replace(/\r\n/g, '\n').trim();
+  const world = (over = {}) => ({ sheet: makeSheet(), mails: [], prompts: [], memory: {}, ...over });
+
+  // ── The files themselves ──
+  // Highest node versions that n8n 1.123.109 can open
+  const MAX = { scheduleTrigger: 1.3, webhook: 2.1, googleSheets: 4.7, gmail: 2.2, code: 2, if: 2.3, merge: 3.2, respondToWebhook: 1.5, chainLlm: 1.7, lmChatGoogleGemini: 1, outputParserStructured: 1.3, errorTrigger: 1, manualTrigger: 1 };
+  const nodes = FILES.flatMap((f) => wf[f].nodes.map((n) => ({ ...n, file: f, short: n.type.split('.').pop() })));
+  check('Files', 'Nodes too new for n8n 1.123.109', [], nodes.filter((n) => !(n.typeVersion <= MAX[n.short])).map((n) => `${n.file}: ${n.name}`));
+  check('Files', 'POST addresses without a token', [], nodes.filter((n) => n.short === 'webhook' && n.parameters.httpMethod === 'POST' && n.parameters.authentication !== 'headerAuth').map((n) => n.parameters.path));
+  check('Files', 'AI steps on another model', [], nodes.filter((n) => n.short === 'lmChatGoogleGemini' && (n.parameters.modelName !== 'models/gemini-3.5-flash-lite' || Object.keys(n.parameters.options).length)).map((n) => n.file));
+  check('Files', 'Real email addresses', [], FILES.flatMap((f) => (text[f].match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/gi) || []).filter((m) => !m.endsWith('@example.com'))));
+  check('Files', 'Code nodes with an old copy of metrics.js', [], nodes.filter((n) => n.short === 'code' && n.parameters.jsCode.includes('Shared calculations') && !n.parameters.jsCode.includes(metrics)).map((n) => `${n.file}: ${n.name}`));
+  check('Files', 'As-of dates that differ from the demo', [], nodes.filter((n) => n.short === 'code' && /const AS_OF = /.test(n.parameters.jsCode) && !n.parameters.jsCode.includes(`const AS_OF = '${S.AS_OF}'`)).map((n) => n.file));
+
+  // ── Morning run ──
+  const PO = 'PO Automation', flaggedNos = S.escalation.tracker.map((p) => CT.evaluatePO({ ...p }, S.AS_OF)).filter((p) => p.risk_level !== 'NORMAL').map((p) => p.PO_Number).sort();
+  let w = world();
+  await run(wf[PO], 'Run Escalation Check', w);
+  const row = (no, x = w) => x.sheet.PO_Tracker.find((r) => String(r.PO_Number) === no);
+  const pending = () => w.sheet.PO_Tracker.filter((r) => r.Approval_State === 'PENDING').map((r) => String(r.PO_Number)).sort();
+  check('Morning run', 'Orders waiting for approval', flaggedNos, pending());
+  check('Morning run', 'Emails sent to suppliers before approval', 0, w.mails.filter((m) => m.to === 'test-inbox@example.com').length);
+  check('Morning run', 'Recap emails to the owner', 1, w.mails.length);
+  check('Morning run', 'Healthy orders get a draft', 0, w.sheet.PO_Tracker.filter((r) => !flaggedNos.includes(String(r.PO_Number)) && r.Drafted_Email).length);
+  check('Morning run', 'Each draft is stored on its own order', true, flaggedNos.every((n) => row(n).Drafted_Email === 'AI draft for ' + n));
+  check('Morning run', 'Audit log rows', S.escalation.tracker.length, w.sheet.Execution_Log.length);
+  check('Morning run', 'Log rows without supplier or risk level', 0, w.sheet.Execution_Log.filter((l) => !l.Supplier_Name || !l.Risk_Level).length);
+  check('Morning run', 'Risk brief is saved', 'AI text', w.sheet.Risk_Brief[0]?.Brief_Content);
+  check('Morning run', 'Prompts with unfilled fields', 0, w.prompts.filter((p) => /\{\{|undefined/.test(p)).length);
+  const drafts = w.sheet.Execution_Log.filter((l) => l.Approval_Status === 'Pending').length;
+  await run(wf[PO], 'Run Escalation Check', w);
+  check('Morning run', 'A second run does not flag the same orders again', drafts, w.sheet.Execution_Log.filter((l) => l.Approval_Status === 'Pending').length);
+
+  let w2 = world({ aiDown: true });
+  await run(wf[PO], 'Run Escalation Check', w2);
+  check('AI is down', 'Orders waiting for approval', flaggedNos.length, w2.sheet.PO_Tracker.filter((r) => r.Approval_State === 'PENDING').length);
+  check('AI is down', 'Standard email is used and names the order', true, flaggedNos.every((n) => row(n, w2).Drafted_Email.includes(`Purchase Order ${n}`) && row(n, w2).Drafted_Email.includes('Procurement Operations')));
+
+  // ── Approval ──
+  const AP = 'PO Automation - Approve Webhook', [a, b, c] = flaggedNos;
+  const decide = (po_number, decision, x = w) => run(wf[AP], 'Webhook', x, { body: { po_number, decision, reviewer: 'Tester', idempotency_key: 'k1' } });
+  const toSupplier = (x = w) => x.mails.filter((m) => m.to === 'test-inbox@example.com');
+  let r = await decide(a, 'APPROVED');
+  check('Approve', 'Reply', [200, true, 'APPROVED'], [r.status, r.body.success, r.body.state]);
+  check('Approve', 'Supplier emails sent', 1, toSupplier().length);
+  check('Approve', 'The email is the stored draft', 'AI draft for ' + a, toSupplier()[0].body);
+  check('Approve', 'State in the sheet', 'APPROVED', row(a).Approval_State);
+  const last = w.sheet.Execution_Log.at(-1);
+  check('Approve', 'Last log row', [a, 'APPROVED', 'Supplier Email Sent', row(a).Risk_Level], [last.PO_Number, last.Approval_Status, last.Action_Taken, last.Risk_Level]);
+  r = await decide(a, 'APPROVED');
+  check('Approve twice', 'Already processed, still one email', [200, true, 1], [r.status, r.body.already_processed, toSupplier().length]);
+  r = await decide(a, 'DECLINED');
+  check('Decline after approve', 'Refused', [409, false], [r.status, r.body.success]);
+  r = await decide(b, 'DECLINED');
+  check('Decline', 'No email, state and log', [200, 1, 'DECLINED', 'DECLINED'], [r.status, toSupplier().length, row(b).Approval_State, w.sheet.Execution_Log.at(-1).Approval_Status]);
+  r = await decide('99999999', 'APPROVED'); check('Unknown order', 'Clear error', [404, 'PO not found'], [r.status, r.body.message]);
+  r = await decide('abc', 'APPROVED'); check('Bad order number', 'Clear error', [400, 'Invalid po_number'], [r.status, r.body.message]);
+  const healthy = S.escalation.tracker.find((p) => !flaggedNos.includes(p.PO_Number)).PO_Number;
+  r = await decide(healthy, 'APPROVED'); check('Healthy order', 'Cannot be approved', 409, r.status);
+  row(c).Supplier_Email = ''; r = await decide(c, 'APPROVED'); check('No supplier email', 'Refused, still waiting', [422, 'PENDING'], [r.status, row(c).Approval_State]);
+  row(c).Supplier_Email = 'test-inbox@example.com'; w.gmailDown = true; r = await decide(c, 'APPROVED');
+  check('Gmail is down', 'Told so, order waits again', [502, false, 'PENDING'], [r.status, r.body.success, row(c).Approval_State]);
+  w.gmailDown = false; r = await decide(c, 'APPROVED'); check('Gmail is back', 'Can be approved', [200, 'APPROVED'], [r.status, row(c).Approval_State]);
+
+  // ── Data for the pages ──
+  const api = (await run(wf['PO Automation - Dashboard API'], 'Webhook', w)).body;
+  check('Escalation page', 'Orders and date', [S.escalation.tracker.length, S.AS_OF], [api.tracker.length, api.as_of]);
+  check('Escalation page', 'Shows the draft that was sent', 'AI draft for ' + a, api.tracker.find((p) => p.PO_Number === a).supplier_email_body);
+  check('Escalation page', 'Full email addresses in the public reply', false, /test-inbox@|buyer@/.test(JSON.stringify(api)));
+  check('Escalation page', 'Risk levels agree with the workflow', true, api.tracker.every((p) => CT.evaluatePO({ ...p }, api.as_of).risk_level === row(p.PO_Number).Risk_Level));
+
+  const MOD = [
+    ['Scorecard_Workflow', 'GET Scorecard', 'Run Scorecard', (d) => CT.scorecard(d.suppliers), CT.scorecard(S.scorecard.suppliers), ['total', 'avgOtif', 'avgQuality', 'gradeA']],
+    ['Quality_Workflow', 'GET Quality', 'Run Quality', (d) => CT.quality(d.incidents), CT.quality(S.quality.incidents), ['total', 'open', 'index', 'types']],
+    ['Freight_Workflow', 'GET Freight', 'Run Freight', (d) => CT.freight(d.shipments), CT.freight(S.freight.shipments), ['total', 'inTransit', 'delayed', 'otd']],
+    ['Contracts_Workflow', 'GET Contracts', 'Run Contracts', (d) => CT.contracts(d.contracts, d.as_of), CT.contracts(S.contracts.rows, S.AS_OF), ['total', 'expiring30', 'active', 'avgValue']],
+    ['Spend_Workflow', 'GET Spend', 'Run Spend', (d) => CT.spend(d), CT.spend(S.spend), ['actual', 'budget', 'used', 'variance', 'months']],
+    ['Fulfillment_Workflow', 'GET Fulfillment', 'Run Fulfillment', (d) => CT.fulfillment(d), { total: 15, delivered: 5, perfect: 4, perfectRate: 80, pendingDispatch: 5, cycleDays: 3 }, ['total', 'delivered', 'perfect', 'perfectRate', 'pendingDispatch', 'cycleDays']]
+  ];
+  const pick = (o, keys) => keys.map((k) => o[k]);
+  for (const [f, get, post, calc, want, keys] of MOD) {
+    const x = world(), d = (await run(wf[f], get, x)).body;
+    check(f, 'Same numbers as the demo: ' + keys.join(', '), pick(want, keys), pick(calc(d), keys));
+    check(f, 'AI text', ['AI text', 'ok'], [d.ai_narrative, d.ai_status]);
+    await run(wf[f], get, x); check(f, 'Second load does not ask the AI again', 1, x.prompts.length);
+    await run(wf[f], post, x); check(f, 'Run asks the AI again', 2, x.prompts.length);
+    const y = world({ aiDown: true }), e = (await run(wf[f], get, y)).body;
+    check(f, 'AI is down: numbers still sent, with a note', ['fallback', true], [e.ai_status, JSON.stringify(pick(calc(e), keys)) === JSON.stringify(pick(want, keys))]);
+  }
+  const g = (await run(wf['Digest_Workflow'], 'GET Digest', w)).body;
+  const cards = (d, asOf) => { const e = CT.escalation(d.escalation.tracker.map((p) => CT.evaluatePO({ ...p }, asOf)), d.escalation.unitCosts); return [e.total, e.overdue, e.escalated, e.valueAtStake, CT.freight(d.freight.shipments).delayed, CT.quality(d.quality.incidents).open, CT.contracts(d.contracts.rows, asOf).expiring30, CT.spend(d.spend).used, CT.scorecard(d.scorecard.suppliers).atRisk.length]; };
+  check('Digest_Workflow', 'Same numbers as the demo', cards(S, S.AS_OF), cards(g, g.as_of));
+  check('Digest_Workflow', 'Email addresses in the public reply', false, /@/.test(JSON.stringify(g)));
+
+  const bad = results.filter((x) => !x.ok).length;
+  document.getElementById('rows').innerHTML = results.map((x) => `<tr class="${x.ok ? '' : 'fail'}">${[x.area, x.name, x.expected, x.got, x.ok ? 'pass' : 'FAIL'].map((t) => `<td>${CT.esc(t)}</td>`).join('')}</tr>`).join('');
+  document.getElementById('result').textContent = bad ? `${bad} of ${results.length} checks failed` : `All ${results.length} checks passed`;
+})().catch((e) => { document.getElementById('result').textContent = 'Test stopped: ' + e.message; console.error(e); });
+</script>
+</body>
+</html>

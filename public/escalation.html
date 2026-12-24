@@ -484,21 +484,26 @@
       showToast('Nothing was run','This page shows sample data.','warn');
       return;
     }
+    const token = await ctAskToken();
+    if (!token) { showToast('Nothing was run','A token is needed.','warn'); return; }
     const btn = $('trigger-auto-btn');
     const original = btn.innerHTML;
     btn.innerHTML = '<span class="spinner"></span> Running…';
     btn.disabled = true;
     try {
       const res = await fetch(RUN_URL, {
-        method:'POST', headers:{'Content-Type':'application/json'},
+        method:'POST', headers:{'Content-Type':'application/json','X-Run-Token':token},
         body: JSON.stringify({trigger:'manual',timestamp:new Date().toISOString()}),
       });
       if (res.ok) {
         btn.innerHTML = '<i data-lucide="check" style="width:14px;height:14px;"></i> Triggered';
         btn.style.background = 'var(--ok)';
         lucide.createIcons();
-        showToast('Success','Automation triggered. Dashboard will sync in 3 seconds…','ok');
-        setTimeout(()=>fetchData(), 3000);
+        showToast('Automation started','It checks every order and drafts the emails. This can take a minute.','ok');
+        [10000, 30000, 60000].forEach((ms) => setTimeout(fetchData, ms));
+      } else if (res.status === 401 || res.status === 403) {
+        ctForgetToken();
+        showToast('Nothing was run','Wrong token.','warn');
       } else {
         showToast('Warning','Webhook responded with an error.','warn');
       }
@@ -817,6 +822,9 @@
     }
 
     // Live mode
+    const token = await ctAskToken();
+    if (!token) { showToast('Decision NOT recorded','A token is needed.','warn'); return; }
+    if (_inFlight.has(poNumber)) return;
     _inFlight.add(poNumber);
     const btns = ['APPROVED', 'DECLINED'].map(d => $(`btn-${d}-${poNumber}`)).filter(Boolean);
     const originals = btns.map(b => b.innerHTML);
@@ -837,7 +845,7 @@
     try {
       const res = await fetch(APPROVE_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Run-Token': token },
         body: JSON.stringify({
           po_number: String(poNumber),
           decision,
@@ -850,6 +858,7 @@
 
       let data = {};
       try { data = await res.json(); } catch (_) { /* non-JSON error */ }
+      if (res.status === 401 || res.status === 403) { ctForgetToken(); throw new Error('Wrong token. No email was sent.'); }
       if (!res.ok || !data.success) throw new Error(data.message || `HTTP ${res.status}`);
 
       // Server confirmed: record decision and notify buyer

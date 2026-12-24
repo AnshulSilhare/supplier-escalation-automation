@@ -15,11 +15,13 @@
     },
     {
       "parameters": {
-        "sendTo": "anshulsilhare25@gmail.com",
+        "sendTo": "your-email@example.com",
         "subject": "=[ALERT] PO Automation Workflow Failure: {{ $json.workflow.name }}",
         "emailType": "text",
-        "message": "=A critical error halted the PO Automation pipeline:  \u2022 Workflow: {{ $json.workflow.name }} (ID: {{ $json.workflow.id }}) \u2022 Failed Node: {{ $json.execution.error.node.name }} \u2022 Error Message: {{ $json.execution.error.message }} \u2022 Execution ID: {{ $json.execution.id }} \u2022 Timestamp: {{ $now }}  Please inspect the n8n execution log to resolve the issue.",
-        "options": {}
+        "message": "=A critical error halted the PO Automation pipeline:  • Workflow: {{ $json.workflow.name }} (ID: {{ $json.workflow.id }}) • Failed Node: {{ $json.execution.error.node.name }} • Error Message: {{ $json.execution.error.message }} • Execution ID: {{ $json.execution.id }} • Timestamp: {{ $now }}  Please inspect the n8n execution log to resolve the issue.",
+        "options": {
+          "appendAttribution": false
+        }
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
@@ -53,17 +55,10 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "timezone": "Asia/Kolkata"
   },
-  "versionId": "ac9eff96-89a6-44fb-8eac-5bec86304f76",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "ddc4a7b5b782d2b811a8149401fe34640fef7febf1f33bcd4e824ce3d854fc2b"
-  },
-  "nodeGroups": [],
-  "id": "SRZ6CxNYNXH1hrAZ",
   "tags": []
 }

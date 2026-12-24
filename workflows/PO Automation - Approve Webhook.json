@@ -8,7 +8,8 @@
         "responseMode": "responseNode",
         "options": {
           "allowedOrigins": "*"
-        }
+        },
+        "authentication": "headerAuth"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -17,7 +18,14 @@
         0
       ],
       "id": "ap-hook",
-      "name": "Webhook"
+      "name": "Webhook",
+      "webhookId": "7dc34689-ff82-57cc-b8de-7bbca0eccf85",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "Control Tower token"
+        }
+      }
     },
     {
       "parameters": {
@@ -108,7 +116,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Server-side state machine: only PENDING -> APPROVED/DECLINED is allowed.\nconst req = $('Validate Request').first().json;\nconst row = $input.first().json || {};\nconst found = row.PO_Number !== undefined && String(row.PO_Number).trim() === req.po_number;\nconst stop = (status, message, extra = {}) => [{ json: { ...req, proceed: false, http_status: status,\n  http_body: { success: false, message, ...extra } } }];\n\nif (!found) return stop(404, 'PO not found');\nconst state = String(row.Approval_State || '').trim().toUpperCase();\n\nif (state === req.decision) {            // idempotent replay: same decision already applied\n  return [{ json: { ...req, proceed: false, http_status: 200,\n    http_body: { success: true, already_processed: true, state,\n      message: 'PO already ' + state.toLowerCase() + '; no action taken' } } }];\n}\nif (state === 'APPROVED' || state === 'DECLINED') return stop(409, 'PO already ' + state.toLowerCase(), { state });\nif (state === 'PROCESSING') return stop(409, 'A decision for this PO is already in progress', { state });\nif (state !== 'PENDING') return stop(409, 'PO is not awaiting approval', { state });\n\nconst to = String(row.Supplier_Email || '').trim();\nconst body = String(row.Drafted_Email || '').trim();\nif (req.decision === 'APPROVED') {\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(to)) return stop(422, 'No valid supplier email on file for this PO');\n  if (!body) return stop(422, 'No stored draft for this PO');\n}\nreturn [{ json: { ...req, proceed: true, supplier_email: to, email_body: body,\n  subject: 'Urgent: Status update required for PO ' + req.po_number } }];"
+        "jsCode": "// Server-side state machine: only PENDING -> APPROVED/DECLINED is allowed.\nconst req = $('Validate Request').first().json;\nconst row = $input.first().json || {};\nconst found = row.PO_Number !== undefined && String(row.PO_Number).trim() === req.po_number;\nconst stop = (status, message, extra = {}) => [{ json: { ...req, proceed: false, http_status: status,\n  http_body: { success: false, message, ...extra } } }];\n\nif (!found) return stop(404, 'PO not found');\nconst state = String(row.Approval_State || '').trim().toUpperCase();\n\nif (state === req.decision) {            // idempotent replay: same decision already applied\n  return [{ json: { ...req, proceed: false, http_status: 200,\n    http_body: { success: true, already_processed: true, state,\n      message: 'PO already ' + state.toLowerCase() + '; no action taken' } } }];\n}\nif (state === 'APPROVED' || state === 'DECLINED') return stop(409, 'PO already ' + state.toLowerCase(), { state });\nif (state === 'PROCESSING') return stop(409, 'A decision for this PO is already in progress', { state });\nif (state !== 'PENDING') return stop(409, 'PO is not awaiting approval', { state });\n\nconst to = String(row.Supplier_Email || '').trim();\nconst body = String(row.Drafted_Email || '').trim();\nif (req.decision === 'APPROVED') {\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(to)) return stop(422, 'No valid supplier email on file for this PO');\n  if (!body) return stop(422, 'No stored draft for this PO');\n}\nreturn [{ json: { ...req, proceed: true, supplier_name: row.Supplier_Name || '', risk_level: row.Risk_Level || '', supplier_email: to, email_body: body,\n  subject: 'Status update needed for PO ' + req.po_number } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -252,7 +260,9 @@
           "id": "q6BUDv91kVNmioTh",
           "name": "Gmail account"
         }
-      }
+      },
+      "onError": "continueErrorOutput",
+      "webhookId": "6e65ed2a-ccd8-5319-8f07-401b0b3b3e3e"
     },
     {
       "parameters": {
@@ -332,7 +342,10 @@
             "PO_Number": "={{ $('Prepare Record').first().json.po_number }}",
             "Approval_Status": "={{ $('Prepare Record').first().json.decision }}",
             "Action_Taken": "={{ $('Prepare Record').first().json.action_taken }}",
-            "Notes": "=Reviewer (unverified): {{ $('Prepare Record').first().json.reviewer }} | key: {{ $('Prepare Record').first().json.key }} | gmail_id: {{ $('Prepare Record').first().json.gmail_id }}"
+            "Notes": "=Reviewer (unverified): {{ $('Prepare Record').first().json.reviewer }} | key: {{ $('Prepare Record').first().json.key }} | gmail_id: {{ $('Prepare Record').first().json.gmail_id }}",
+            "Risk_Level": "={{ $('Decide').first().json.risk_level }}",
+            "Supplier_Name": "={{ $('Decide').first().json.supplier_name }}",
+            "Drafted_Email": "={{ $('Decide').first().json.email_body }}"
           },
           "matchingColumns": [],
           "schema": []
@@ -405,6 +418,65 @@
       ],
       "id": "ap-err",
       "name": "Respond Error"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Vmn2HdHiL1h2z0vxY4KM8c5BaGTz7VDFRrHBHpX7niY",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "PO_Tracker",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "PO_Number": "={{ $('Decide').first().json.po_number }}",
+            "Approval_State": "PENDING",
+            "Last_Action": "Email failed. Check Gmail before approving again"
+          },
+          "matchingColumns": [
+            "PO_Number"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "name": "Unlock PO (email failed)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1980,
+        -440
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BAQOyTX5ZoXCMwEF",
+          "name": "Google Sheets account 2"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "id": "a49efc3b-d8a4-5145-bd1e-115f23f0cf22"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The email did not go out, so the order goes back to PENDING and the page is told.\nreturn [{ json: { http_status: 502, http_body: { success: false, state: 'PENDING', message: 'Gmail did not send the email. The PO is waiting for approval again.' } } }];\n"
+      },
+      "name": "Email Failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        -440
+      ],
+      "id": "83442625-d47c-52db-8d30-9366afdfdb15"
     }
   ],
   "pinData": {},
@@ -526,6 +598,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Unlock PO (email failed)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -561,11 +640,34 @@
           }
         ]
       ]
+    },
+    "Unlock PO (email failed)": {
+      "main": [
+        [
+          {
+            "node": "Email Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Failed": {
+      "main": [
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
     "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
     "errorWorkflow": "SRZ6CxNYNXH1hrAZ"
   },
   "tags": []

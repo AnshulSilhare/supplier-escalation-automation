@@ -7,7 +7,8 @@
         "responseMode": "responseNode",
         "options": {
           "allowedOrigins": "*"
-        }
+        },
+        "httpMethod": "GET"
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -25,16 +26,12 @@
         "documentId": {
           "__rl": true,
           "value": "1Vmn2HdHiL1h2z0vxY4KM8c5BaGTz7VDFRrHBHpX7niY",
-          "mode": "list",
-          "cachedResultName": "PO_Tracker",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Vmn2HdHiL1h2z0vxY4KM8c5BaGTz7VDFRrHBHpX7niY/edit?usp=drivesdk"
+          "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": 1243844616,
-          "mode": "list",
-          "cachedResultName": "PO_Tracker",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Vmn2HdHiL1h2z0vxY4KM8c5BaGTz7VDFRrHBHpX7niY/edit#gid=1243844616"
+          "value": "PO_Tracker",
+          "mode": "name"
         },
         "options": {}
       },
@@ -47,7 +44,7 @@
       "id": "b4315410-a163-403d-a4fc-2eaba304fc10",
       "name": "Read PO_Tracker",
       "retryOnFail": true,
-      "waitBetweenTries": 5000,
+      "waitBetweenTries": 3000,
       "alwaysOutputData": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -62,16 +59,12 @@
         "documentId": {
           "__rl": true,
           "value": "1Vmn2HdHiL1h2z0vxY4KM8c5BaGTz7VDFRrHBHpX7niY",
-          "mode": "list",
-          "cachedResultName": "PO_Tracker",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Vmn2HdHiL1h2z0vxY4KM8c5BaGTz7VDFRrHBHpX7niY/edit?usp=drivesdk"
+          "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": 529511194,
-          "mode": "list",
-          "cachedResultName": "Execution_Log",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Vmn2HdHiL1h2z0vxY4KM8c5BaGTz7VDFRrHBHpX7niY/edit#gid=529511194"
+          "value": "Execution_Log",
+          "mode": "name"
         },
         "options": {}
       },
@@ -85,7 +78,7 @@
       "name": "Read Execution_Log",
       "alwaysOutputData": true,
       "retryOnFail": true,
-      "waitBetweenTries": 5000,
+      "waitBetweenTries": 3000,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "BAQOyTX5ZoXCMwEF",
@@ -96,7 +89,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const trackerRows = $('Read PO_Tracker').all().map(item => item.json);\nconst auditRows = $('Read Execution_Log').all().map(item => item.json);\nconst briefRows = $('Read Risk_Brief').all().map(item => item.json);\n\nconst today = new Date();\nconst refDate = new Date('2026-09-25'); // reference benchmark date\n\nconst enrichedTracker = trackerRows.map(row => {\n  const expDate = new Date(row.Expected_Date);\n  const isOverdue = !isNaN(expDate.getTime()) && (expDate < refDate);\n  const isPendingASN = (row.ASN_Status || '').trim().toLowerCase() === 'pending';\n  const runway = parseFloat(row.Inventory_Days) || 0;\n  const isCriticalRunway = runway < 2.0;\n  const otd = parseFloat(row.Supplier_OTD) || 0;\n  const isOtdShortfall = otd < 85.0;\n  \n  const qty = parseFloat(row.Qty) || 0;\n  const deliv = parseFloat(row.Delivered_Qty != null ? row.Delivered_Qty : (row.Qty || 0));\n  const fillRate = row.Fill_Rate != null ? parseFloat(row.Fill_Rate) : (qty > 0 ? (deliv / qty * 100) : 100);\n  const isFillRateShortfall = fillRate < 90.0;\n  \n  const isHighCrit = (row.Material_Criticality || '').trim().toLowerCase() === 'high';\n\n  const failedCriteria = [];\n  if (isOverdue) failedCriteria.push('Overdue Delivery Date');\n  if (isPendingASN) failedCriteria.push('Pending ASN');\n  if (isCriticalRunway) failedCriteria.push(`Critical Runway (${runway}d < 2.0d)`);\n  if (isOtdShortfall) failedCriteria.push(`Historical OTD Shortfall (${otd}% < 85%)`);\n  if (isFillRateShortfall) failedCriteria.push(`Fill Rate Shortfall (${fillRate.toFixed(1)}% < 90%)`);\n  if (isHighCrit) failedCriteria.push('High Material Criticality');\n\n  const riskScore = failedCriteria.length;\n  let riskLevel = 'NORMAL';\n  if (riskScore >= 4 || (isCriticalRunway && isPendingASN)) {\n    riskLevel = 'ESCALATE';\n  } else if (riskScore >= 2) {\n    riskLevel = 'FOLLOW_UP';\n  }\n\n  let emailBody = row.supplier_email_body || '';\n  if (!emailBody && riskLevel !== 'NORMAL') {\n    const urgency = riskLevel === 'ESCALATE' ? 'URGENT ESCALATION' : 'Follow-Up Notice';\n    emailBody = `Dear ${row.Supplier_Name} Logistics Team,\\n\\n` +\n      `[${urgency}] Regarding PO #${row.PO_Number} for SKU ${row.SKU}.\\n` +\n      `Our Supply Chain Control Tower flagged this order with Risk Score ${riskScore}/6 due to:\\n` +\n      failedCriteria.map(c => `  - ${c}`).join('\\n') + `\\n\\n` +\n      `Delivered: ${deliv}/${qty} (${fillRate.toFixed(1)}% Fill Rate). Current inventory runway is critically low at ${runway} days.\\n` +\n      `Please confirm carrier docket number and guaranteed dispatch ETA within 24 hours.\\n\\n` +\n      `Best regards,\\nProcurement Operations`;\n  }\n\n  return {\n    ...row,\n    Delivered_Qty: deliv,\n    Fill_Rate: fillRate.toFixed(1),\n    risk_score: riskScore,\n    risk_score_display: `${riskScore}/6`,\n    risk_level: riskLevel,\n    failed_criteria: failedCriteria,\n    _risk_reason: failedCriteria.length > 0 ? failedCriteria.join('; ') : 'On Track',\n    supplier_email_body: emailBody\n  };\n});\n\nconst latestBrief = briefRows.length > 0 ? briefRows[briefRows.length - 1] : null;\n\nreturn [{\n  json: {\n    tracker: enrichedTracker,\n    audit_log: auditRows,\n    risk_brief: latestBrief,\n    last_synced: new Date().toISOString()\n  }\n}];"
+        "jsCode": "// Sends the sheet rows to the escalation page. The page scores them with the same rules as PO Automation.\n// Date the sheet's rows are checked against. The sheet holds a fixed sample dataset, so this is fixed too.\n// Set to null to use today's date in India.\nconst AS_OF = '2026-09-27';\nconst asOf = AS_OF || new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);\n\nconst rows = (name) => $(name).all().map((i) => i.json);\nconst mask = (e) => String(e || '').replace(/^(.).*(@.*)$/, '$1***$2');   // this address is public, so hide emails\n\nconst tracker = rows('Read PO_Tracker').filter((r) => String(r.PO_Number || '').trim() !== '').map((r) => {\n  const { Buyer_Owner_Email, internal_note, ...po } = r;\n  // Show exactly the draft that Approve will send\n  return { ...po, PO_Number: String(r.PO_Number).trim(), Supplier_Email: mask(r.Supplier_Email), supplier_email_body: r.Drafted_Email || '' };\n});\nconst audit_log = rows('Read Execution_Log').filter((r) => r.PO_Number).map((r) => ({ ...r, PO_Number: String(r.PO_Number).trim() }));\nconst briefs = rows('Read Risk_Brief').filter((r) => r.Brief_Content);\n\nreturn [{ json: { source: 'live', as_of: asOf, tracker, audit_log, risk_brief: briefs[briefs.length - 1] || null, last_synced: new Date().toISOString() } }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -135,16 +128,12 @@
         "documentId": {
           "__rl": true,
           "value": "1Vmn2HdHiL1h2z0vxY4KM8c5BaGTz7VDFRrHBHpX7niY",
-          "mode": "list",
-          "cachedResultName": "PO_Tracker",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Vmn2HdHiL1h2z0vxY4KM8c5BaGTz7VDFRrHBHpX7niY/edit?usp=drivesdk"
+          "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": 377669120,
-          "mode": "list",
-          "cachedResultName": "Risk_Brief",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Vmn2HdHiL1h2z0vxY4KM8c5BaGTz7VDFRrHBHpX7niY/edit#gid=377669120"
+          "value": "Risk_Brief",
+          "mode": "name"
         },
         "options": {}
       },
@@ -158,7 +147,7 @@
       "name": "Read Risk_Brief",
       "alwaysOutputData": true,
       "retryOnFail": true,
-      "waitBetweenTries": 5000,
+      "waitBetweenTries": 3000,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "BAQOyTX5ZoXCMwEF",
@@ -226,17 +215,10 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "timezone": "Asia/Kolkata"
   },
-  "versionId": "0c817a31-ff86-483d-a8b6-0ddff4bfcb40",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "ddc4a7b5b782d2b811a8149401fe34640fef7febf1f33bcd4e824ce3d854fc2b"
-  },
-  "nodeGroups": [],
-  "id": "SUlRNoAlfXUSFgvx",
   "tags": []
 }

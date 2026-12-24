@@ -64,11 +64,18 @@ window.CT = window.CT || {};
       CT.toast('Nothing was run. This page shows sample data.', 'warn');
       return;
     }
+    const token = await ctAskToken();
+    if (!token) { CT.toast('Nothing was run. A token is needed.', 'warn'); return; }
     btn.disabled = true;
     try {
-      const res = await fetch(getWebhookUrl(`webhook/${endpoint}`), { method: 'POST' });
+      const res = await fetch(getWebhookUrl(`webhook/${endpoint}`), { method: 'POST', headers: { 'X-Run-Token': token } });
+      if (res.status === 401 || res.status === 403) {
+        ctForgetToken();
+        CT.toast('Wrong token. Nothing was run.', 'warn');
+        return;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      CT.toast('Workflow started. Refreshing the data.', 'ok');
+      CT.toast('Workflow finished. Refreshing the data.', 'ok');
       setTimeout(after, 2000);
     } catch (e) {
       CT.toast('The backend did not accept the request. Nothing was run.', 'warn');
