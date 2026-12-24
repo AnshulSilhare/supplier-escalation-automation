@@ -68,10 +68,8 @@
         260,
         360
       ],
-      "retryOnFail": true,
-      "waitBetweenTries": 5000,
-      "onError": "continueRegularOutput",
-      "maxTries": 2
+      "retryOnFail": false,
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -356,11 +354,9 @@
       ],
       "id": "9c7b774a-cbb7-46ee-b7d5-f26a2225d68d",
       "name": "Research Supplier Risk",
-      "retryOnFail": true,
-      "waitBetweenTries": 5000,
+      "retryOnFail": false,
       "executeOnce": true,
-      "onError": "continueRegularOutput",
-      "maxTries": 2
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {

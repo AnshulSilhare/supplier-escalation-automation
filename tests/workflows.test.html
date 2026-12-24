@@ -148,6 +148,8 @@ async function run(wf, startName, world, input = {}) {
   check('Files', 'Nodes too new for n8n 1.123.109', [], nodes.filter((n) => !(n.typeVersion <= MAX[n.short])).map((n) => `${n.file}: ${n.name}`));
   check('Files', 'POST addresses without a token', [], nodes.filter((n) => n.short === 'webhook' && n.parameters.httpMethod === 'POST' && n.parameters.authentication !== 'headerAuth').map((n) => n.parameters.path));
   check('Files', 'AI steps on another model', [], nodes.filter((n) => n.short === 'lmChatGoogleGemini' && (n.parameters.modelName !== 'models/gemini-3.5-flash-lite' || Object.keys(n.parameters.options).length)).map((n) => n.file));
+  check('Files', 'AI steps', 9, nodes.filter((n) => n.short === 'chainLlm').length);
+  check('Files', 'AI steps that retry on top of the Gemini step', [], nodes.filter((n) => n.short === 'chainLlm' && n.retryOnFail).map((n) => n.file));
   check('Files', 'Real email addresses', [], FILES.flatMap((f) => (text[f].match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/gi) || []).filter((m) => !m.endsWith('@example.com'))));
   check('Files', 'Code nodes with an old copy of metrics.js', [], nodes.filter((n) => n.short === 'code' && n.parameters.jsCode.includes('Shared calculations') && !n.parameters.jsCode.includes(metrics)).map((n) => `${n.file}: ${n.name}`));
   check('Files', 'As-of dates that differ from the demo', [], nodes.filter((n) => n.short === 'code' && /const AS_OF = /.test(n.parameters.jsCode) && !n.parameters.jsCode.includes(`const AS_OF = '${S.AS_OF}'`)).map((n) => n.file));
@@ -167,9 +169,12 @@ async function run(wf, startName, world, input = {}) {
   check('Morning run', 'Log rows without supplier or risk level', 0, w.sheet.Execution_Log.filter((l) => !l.Supplier_Name || !l.Risk_Level).length);
   check('Morning run', 'Risk brief is saved', 'AI text', w.sheet.Risk_Brief[0]?.Brief_Content);
   check('Morning run', 'Prompts with unfilled fields', 0, w.prompts.filter((p) => /\{\{|undefined/.test(p)).length);
+  check('Morning run', 'Gemini calls: one per flagged order and one brief', flaggedNos.length + 1, w.prompts.length);
   const drafts = w.sheet.Execution_Log.filter((l) => l.Approval_Status === 'Pending').length;
   await run(wf[PO], 'Run Escalation Check', w);
   check('Morning run', 'A second run does not flag the same orders again', drafts, w.sheet.Execution_Log.filter((l) => l.Approval_Status === 'Pending').length);
+
+  check('Morning run', 'Gemini calls in the second run', 0, w.prompts.length - flaggedNos.length - 1);
 
   let w2 = world({ aiDown: true });
   await run(wf[PO], 'Run Escalation Check', w2);
@@ -221,15 +226,21 @@ async function run(wf, startName, world, input = {}) {
   for (const [f, get, post, calc, want, keys] of MOD) {
     const x = world(), d = (await run(wf[f], get, x)).body;
     check(f, 'Same numbers as the demo: ' + keys.join(', '), pick(want, keys), pick(calc(d), keys));
-    check(f, 'AI text', ['AI text', 'ok'], [d.ai_narrative, d.ai_status]);
-    await run(wf[f], get, x); check(f, 'Second load does not ask the AI again', 1, x.prompts.length);
-    await run(wf[f], post, x); check(f, 'Run asks the AI again', 2, x.prompts.length);
-    const y = world({ aiDown: true }), e = (await run(wf[f], get, y)).body;
-    check(f, 'AI is down: numbers still sent, with a note', ['fallback', true], [e.ai_status, JSON.stringify(pick(calc(e), keys)) === JSON.stringify(pick(want, keys))]);
+    check(f, 'Opening the page does not call Gemini', [0, 'not_run'], [x.prompts.length, d.ai_status]);
+    const ranReply = (await run(wf[f], post, x)).body;
+    check(f, 'Run calls Gemini once', [1, 'AI text', 'ok'], [x.prompts.length, ranReply.ai_narrative, ranReply.ai_status]);
+    const again = (await run(wf[f], get, x)).body;
+    check(f, 'The page then shows the saved text, without a new call', [1, 'AI text', 'ok'], [x.prompts.length, again.ai_narrative, again.ai_status]);
+    x.memory[wf[f].name].ai_key = 'other numbers';
+    check(f, 'Saved text is not used for other numbers', 'not_run', (await run(wf[f], get, x)).body.ai_status);
+    const y = world({ aiDown: true }), e = (await run(wf[f], post, y)).body;
+    check(f, 'AI is down: numbers still sent, with a note', ['failed', true], [e.ai_status, JSON.stringify(pick(calc(e), keys)) === JSON.stringify(pick(want, keys))]);
   }
   const g = (await run(wf['Digest_Workflow'], 'GET Digest', w)).body;
   const cards = (d, asOf) => { const e = CT.escalation(d.escalation.tracker.map((p) => CT.evaluatePO({ ...p }, asOf)), d.escalation.unitCosts); return [e.total, e.overdue, e.escalated, e.valueAtStake, CT.freight(d.freight.shipments).delayed, CT.quality(d.quality.incidents).open, CT.contracts(d.contracts.rows, asOf).expiring30, CT.spend(d.spend).used, CT.scorecard(d.scorecard.suppliers).atRisk.length]; };
   check('Digest_Workflow', 'Same numbers as the demo', cards(S, S.AS_OF), cards(g, g.as_of));
+  const before = w.prompts.length, brief = (await run(wf['Digest_Workflow'], 'Run Digest', w)).body;
+  check('Digest_Workflow', 'Opening the page does not call Gemini, Run calls it once', ['not_run', 1, 'AI text'], [g.ai_status, w.prompts.length - before, brief.ai_narrative]);
   check('Digest_Workflow', 'Email addresses in the public reply', false, /@/.test(JSON.stringify(g)));
 
   const bad = results.filter((x) => !x.ok).length;

@@ -100,7 +100,7 @@ python -m http.server 8000
 - Card tests: http://localhost:8000/tests/cards.test.html (compares each card with its rows)
 - Workflow tests: http://localhost:8000/tests/workflows.test.html (runs the n8n files without n8n)
 
-**Automation.** You need n8n, a Google Sheet, Gmail and a Gemini API key.
+**Automation.** You need n8n, a Google Sheet, Gmail and one Gemini API key. All 9 AI steps use the same key and the same model. A morning run makes one Gemini call for each flagged order, plus one for the risk brief. Each dashboard makes one call when the owner presses **Run**. Opening a page makes none.
 
 1. In n8n, create a **Header Auth** credential called `Control Tower token`. Name: `X-Run-Token`. Value: a long random text.
 2. Import the files in `workflows/`. They work with n8n 1.123.

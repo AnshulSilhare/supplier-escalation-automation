@@ -116,9 +116,7 @@
       ],
       "executeOnce": true,
       "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 3000
+      "retryOnFail": false
     },
     {
       "parameters": {
@@ -143,7 +141,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Adds the AI text. If the AI did not answer, the numbers still go out with an honest note.\nconst sd = $getWorkflowStaticData('global');\nconst { ai_facts, ...reply } = $('Process Fulfillment Data').first().json;\nlet text = '';\ntry { text = $('Generate AI Narrative').first().json.text || ''; } catch (e) { /* AI step was skipped */ }\nif (text) { sd.ai_text = text; sd.ai_key = ai_facts; sd.ai_ts = Date.now(); }\nelse if (sd.ai_key === ai_facts) text = sd.ai_text || '';\nreply.ai_status = text ? 'ok' : 'fallback';\nreply.ai_narrative = text || 'The AI summary is not available right now. The numbers on this page come from the sheet.';\nreturn [{ json: reply }];\n"
+        "jsCode": "// Adds the AI text. Without one, the numbers still go out with an honest note.\nconst sd = $getWorkflowStaticData('global');\nconst { ai_facts, ...reply } = $('Process Fulfillment Data').first().json;\nlet text = '', asked = false;\ntry { text = $('Generate AI Narrative').first().json.text || ''; asked = true; } catch (e) { /* AI step was skipped */ }\nif (text) { sd.ai_text = text; sd.ai_key = ai_facts; }\nelse if (sd.ai_key === ai_facts) text = sd.ai_text || '';   // saved text is only used for the same numbers\nreply.ai_status = text ? 'ok' : asked ? 'failed' : 'not_run';\nreply.ai_narrative = text || (asked\n  ? 'The AI summary is not available right now. The numbers on this page come from the sheet.'\n  : 'There is no AI summary for these numbers yet. It is written when the owner presses Run.');\nreturn [{ json: reply }];\n"
       },
       "id": "b3e94a8f-28c9-4b6e-884c-3e9a7e6c92d5",
       "name": "Merge Data + AI",
@@ -181,7 +179,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Uses the last AI text for up to 6 hours, but only if the numbers are the same. Run always asks for a new one.\nconst sd = $getWorkflowStaticData('global');\nconst data = $input.first().json;\nlet forced = false; try { forced = $('Run Fulfillment').isExecuted; } catch (e) {}\nconst fresh = !forced && !!sd.ai_text && sd.ai_key === data.ai_facts && (Date.now() - sd.ai_ts) < 6 * 36e5;\nreturn [{ json: { ...data, _cache_fresh: fresh } }];\n"
+        "jsCode": "// Only Run asks Gemini for a new text. Opening the page uses the saved one,\n// so visitors cannot use up the free Gemini calls.\nlet run = false; try { run = $('Run Fulfillment').isExecuted; } catch (e) {}\nreturn [{ json: { ...$input.first().json, _cache_fresh: !run } }];\n"
       },
       "id": "cache-check-fulfi",
       "name": "AI Cache Check",
