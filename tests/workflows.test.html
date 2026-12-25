@@ -152,6 +152,7 @@ async function run(wf, startName, world, input = {}) {
   check('Files', 'AI steps', 9, nodes.filter((n) => n.short === 'chainLlm').length);
   check('Files', 'AI steps that retry on top of the Gemini step', [], nodes.filter((n) => n.short === 'chainLlm' && n.retryOnFail).map((n) => n.file));
   check('Files', 'Sheet steps without a column schema (n8n cannot add rows without it)', [], nodes.filter((n) => n.parameters.columns && !Array.isArray(n.parameters.columns.schema)).map((n) => `${n.file}: ${n.name}`));
+  check('Files', 'Web addresses that n8n would change on import (same as the hidden ID)', [], nodes.filter((n) => n.short === 'webhook' && n.parameters.path === n.webhookId).map((n) => n.parameters.path));
   check('Files', 'Real email addresses', [], FILES.flatMap((f) => (text[f].match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/gi) || []).filter((m) => !m.endsWith('@example.com'))));
   check('Files', 'Code nodes with an old copy of metrics.js', [], nodes.filter((n) => n.short === 'code' && n.parameters.jsCode.includes('Shared calculations') && !n.parameters.jsCode.includes(metrics)).map((n) => `${n.file}: ${n.name}`));
   check('Files', 'As-of dates that differ from the demo', [], nodes.filter((n) => n.short === 'code' && /const AS_OF = /.test(n.parameters.jsCode) && !n.parameters.jsCode.includes(`const AS_OF = '${S.AS_OF}'`)).map((n) => n.file));

@@ -18,7 +18,7 @@
         0,
         0
       ],
-      "webhookId": "contracts-data"
+      "webhookId": "10b084a2-2e19-5316-95aa-dafd2c9c9b10"
     },
     {
       "parameters": {
@@ -38,7 +38,7 @@
         0,
         200
       ],
-      "webhookId": "run-contracts",
+      "webhookId": "9212055e-f7d2-5817-9b57-65182c272d3c",
       "credentials": {
         "httpHeaderAuth": {
           "id": null,
