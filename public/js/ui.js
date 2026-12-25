@@ -1,7 +1,65 @@
-// Shared page parts: data source label, messages, Run button, loading and table sorting.
+// Shared page parts: theme, navigation, status marks, data source label, messages, Run button, loading and table sorting.
 window.CT = window.CT || {};
 (function (CT) {
   const COLORS = { ok: '#10B981', warn: '#F59E0B', critical: '#EF4444', info: '#3B82F6' };
+
+  // ── Theme. Light for a new visitor, otherwise what the visitor chose last time ──
+  const root = document.documentElement;
+  const savedTheme = () => { try { return localStorage.getItem('sc-theme'); } catch (_) { return null; } };
+  root.dataset.theme = savedTheme() || 'light';
+  CT.toggleTheme = function () {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('sc-theme', root.dataset.theme); } catch (_) { /* the choice lasts for this page only */ }
+    document.dispatchEvent(new Event('ct-theme'));   // pages with charts redraw on this
+  };
+
+  // ── Icons, drawn here so they show even when outside libraries are blocked ──
+  const ICONS = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  };
+  CT.icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+  // ── Navigation, the same on every page. Call it first inside <body> ──
+  const PAGES = [['index', 'Overview'], ['escalation', 'Escalations'], ['digest', 'Daily digest'], ['scorecard', 'Scorecard'], ['quality', 'Quality'],
+    ['contracts', 'Contracts'], ['freight', 'Freight'], ['fulfillment', 'Fulfillment'], ['spend', 'Spend']];
+  const MARK = [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${i % 2 ? 11 : 3}" y="${1 + (i >> 1) * 6.5}" width="6" height="5" rx="1.5" fill="${i ? 'var(--bar)' : 'var(--accent)'}"/>`).join('');
+  CT.nav = function (current) {
+    document.body.insertAdjacentHTML('afterbegin', `<a class="skip" href="#main">Skip to the content</a>
+      <nav class="nav" aria-label="Dashboards"><div class="wrap">
+        <a class="brand" href="index.html"><svg viewBox="0 0 20 20" aria-hidden="true">${MARK}</svg>Control Tower</a>
+        <div class="links" id="ct-links">${PAGES.map(([p, name]) => `<a href="${p}.html"${p === current ? ' aria-current="page"' : ''}>${name}</a>`).join('')}</div>
+        <button class="icon-btn" id="ct-theme" type="button"></button>
+        <button class="icon-btn" id="ct-menu" type="button" aria-expanded="false" aria-controls="ct-links">${CT.icon('menu')}Menu</button>
+      </div></nav>`);
+    const theme = document.getElementById('ct-theme'), menu = document.getElementById('ct-menu'), nav = document.querySelector('.nav');
+    const label = () => {
+      const dark = root.dataset.theme === 'dark', text = `Switch to the ${dark ? 'light' : 'dark'} theme`;
+      theme.innerHTML = CT.icon(dark ? 'sun' : 'moon'); theme.title = text; theme.setAttribute('aria-label', text);
+    };
+    label();
+    theme.onclick = () => { CT.toggleTheme(); label(); };
+    const open = (yes) => { nav.classList.toggle('open', yes); menu.setAttribute('aria-expanded', yes); };
+    menu.onclick = () => open(!nav.classList.contains('open'));
+    nav.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); menu.focus(); } });
+  };
+
+  // ── Words and marks for one purchase order, used by the overview and the escalations page ──
+  CT.date = function (d) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
+    return m ? `${+m[3]} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m[2] - 1]} ${m[1]}` : String(d || 'Not given');
+  };
+  CT.st = (tone, text) => `<span class="st ${tone}">${text}</span>`;
+  const STATE = { PENDING: ['wait', 'Waiting for approval'], APPROVED: ['good', 'Approved'], DECLINED: ['act hollow', 'Declined'], '': ['good hollow', 'Passed'] };
+  CT.orderState = (po, short) => { const [tone, text] = STATE[CT.approvalState(po)]; return CT.st(tone, short ? text.split(' ')[0] : text); };
+  const CHECKS = ['overdue', 'asn', 'runway', 'otd', 'fill', 'critical'];
+  CT.six = (po) => `<span class="six" aria-hidden="true">${CHECKS.map((k) => `<i${po._criteria[k] ? ' class="x"' : ''}></i>`).join('')}</span>`;
+  CT.daysLate = (po, asOf) => -CT.daysUntil(po.Expected_Date, asOf);
+  CT.stock = (po) => (po._runway === null ? 'Not given' : `${po._runway.toFixed(1)} days`);
 
   CT.css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -9,7 +67,7 @@ window.CT = window.CT || {};
   CT.showSource = function (live, asOf) {
     const el = document.getElementById('ct-source');
     if (!el) return;
-    el.textContent = live ? 'Live data' : `Sample data as of ${asOf}`;
+    el.textContent = live ? 'Live data' : `Sample data as of ${CT.date(asOf)}`;
     el.dataset.live = live ? 'yes' : 'no';
   };
 
