@@ -101,9 +101,9 @@ function showUrgent(e, asOf) {
     <dl class="facts">
       <dt>Order</dt><dd>PO ${esc(p.PO_Number)}, ${esc(p.SKU)}</dd>
       <dt>Checks failed</dt><dd>${CT.six(p)}${p.risk_score} of 6</dd>
-      <dt>Supplier email</dt><dd>Drafted, waiting for approval</dd>
+      <dt>Supplier email</dt><dd>${CT.drafted(p) ? 'Drafted, waiting for approval' : 'Not drafted yet'}</dd>
     </dl>
-    <div class="row"><a class="btn main big" href="${link(p)}">Review the drafted email ${CT.icon('arrow')}</a></div>`;
+    <div class="row"><a class="btn main big" href="${link(p)}">${CT.drafted(p) ? 'Review the drafted email' : 'See why it is at risk'} ${CT.icon('arrow')}</a></div>`;
 }
 
 // Bars are days of stock. The dashed line is the 2-day limit used by the low stock check.

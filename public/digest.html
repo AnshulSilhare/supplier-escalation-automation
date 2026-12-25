@@ -100,7 +100,7 @@ function show(live) {
 
   // [page to open, what to do, why]
   const todo = [
-    ...e.pendingRows.map((p) => [`escalation.html#${encodeURIComponent(p.PO_Number)}`, `Review the escalation email for PO ${p.PO_Number}`, `${p.Supplier_Name}, ${p._runway === null ? 'stock not given' : `${CT.stock(p)} of stock left`}`]),
+    ...e.pendingRows.map((p) => [`escalation.html#${encodeURIComponent(p.PO_Number)}`, `${CT.drafted(p) ? 'Review the escalation email for' : 'Decide what to do about'} PO ${p.PO_Number}`, `${p.Supplier_Name}, ${p._runway === null ? 'stock not given' : `${CT.stock(p)} of stock left`}`]),
     ...q.flagged.map((x) => ['quality.html', `Raise a corrective action request with ${x.name}`, `${x.rate}% of units rejected over ${plural(x.incidents.length, 'incident', 'incidents')}, the limit is ${q.limit}%`]),
     ...(slow?.delayed ? [['freight.html', `Review delayed shipments with ${slow.carrier}`, `${slow.delayed} of the ${plural(f.delayed, 'delayed shipment', 'delayed shipments')}`]] : []),
     ...c.soon.map((x) => ['contracts.html', `Start the renewal for ${x.supplier}`, `The contract ends in ${plural(x.days, 'day', 'days')}`]),

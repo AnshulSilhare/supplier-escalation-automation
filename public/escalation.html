@@ -246,7 +246,7 @@
 
   let poData = [], auditLog = null, isLiveData = false, sampleLoaded = false, lastSynced = '', lastAuditLogLength = 0;
   let currentSort = { column: 'risk_score', direction: 'desc' };
-  let primarySupplier = '', primaryPO = '', primarySKU = '';
+  let hasBrief = true, primarySupplier = '', primaryPO = '', primarySKU = '';
   let current = decodeURIComponent(location.hash.slice(1));   // the order on the desk. The overview links here with #PO
   let secondsToSync = 300, syncInterval = null;
 
@@ -334,7 +334,8 @@
     window.ctHideDemoBanner();
     renderAll();
     CT.showSource(true, asOf);
-    $('ct-source').textContent = `Live data from n8n and Google Sheets, synced ${lastSynced}`;
+    const at = new Date(lastSynced);
+    if (!isNaN(at)) $('ct-source').textContent += `, read at ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
   }
 
   function startSyncTimer() {
@@ -482,15 +483,16 @@
     primarySupplier = riskSupplierName && riskSupplierName !== 'Unknown' ? riskSupplierName : (worstPO ? worstPO.Supplier_Name : 'None');
     primaryPO = worstPO ? worstPO.PO_Number : '';
     primarySKU = worstPO ? worstPO.SKU : 'None';
-    $('brief-supplier').textContent = primarySupplier;
-    $('brief-note').textContent = isLiveData ? 'Written by Gemini. The 6 checks are fixed rules, not AI.' : 'Sample text. In a live run Gemini writes this. The 6 checks are fixed rules, not AI.';
+    hasBrief = !!md;
+    $('brief-supplier').textContent = hasBrief ? primarySupplier : 'not written yet';
+    $('brief-note').textContent = !hasBrief ? 'Gemini writes it when the check runs. The 6 checks are fixed rules, not AI.' : isLiveData ? 'Written by Gemini. The 6 checks are fixed rules, not AI.' : 'Sample text. In a live run Gemini writes this. The 6 checks are fixed rules, not AI.';
 
     let f = extractSection(md, '### Verified Facts', '### Operational Inferences');
     const i = extractSection(md, '### Operational Inferences', '### Operational Unknowns') || extractSection(md, '### Operational Inferences', '### Prescribed Countermeasures');
     const u = extractSection(md, '### Operational Unknowns', '### Prescribed Countermeasures');
     const c = extractSection(md, '### Prescribed Countermeasures', null);
     if (md && f === null && i === null && c === null) f = `<li>${esc(md.trim())}</li>`;
-    const empty = '<li class="muted">Nothing flagged</li>';
+    const empty = `<li class="muted">${hasBrief ? 'Nothing flagged' : 'Not written yet'}</li>`;
     $('facts-list').innerHTML = f || empty;
     $('inferences-list').innerHTML = i || empty;
     $('unknowns-list').innerHTML = u || empty;
@@ -538,7 +540,9 @@
     const next = m.pendingRows.find((x) => x !== p);
 
     let foot;
-    if (state === 'PENDING') {
+    if (state === 'PENDING' && !draft) {
+      foot = '<span class="small muted">There is nothing to approve yet. The email is drafted when the check runs</span>';
+    } else if (state === 'PENDING') {
       foot = `<span class="small muted">${isLiveData ? 'Approving sends this email to the supplier' : 'Sample page: nothing is sent'}</span>
         <div class="row"><button class="btn big no" type="button" data-act="decide" data-po="${esc(p.PO_Number)}" data-decision="DECLINED"${busy ? ' disabled' : ''}>Decline</button>
         <button class="btn big main" type="button" data-act="decide" data-po="${esc(p.PO_Number)}" data-decision="APPROVED"${busy ? ' disabled' : ''}>${busy ? 'Sending' : isLiveData ? 'Approve and send' : 'Approve email'}</button></div>`;
@@ -560,7 +564,7 @@
           <tbody>${checkRows(p).map(([name, value, rule, bad]) => `<tr><td>${name}</td><td>${bad ? CT.st('act', esc(value)) : esc(value)}</td><td class="muted">${rule}</td></tr>`).join('')}</tbody></table></div>
         <div><h3>${state === '' ? 'Supplier email' : 'Drafted email'}</h3>${draft
           ? `<div class="mail"><dl><dt>To</dt><dd>${esc(p.Supplier_Email || 'Not given')}</dd><dt>Subject</dt><dd>Urgent: Update on PO ${esc(p.PO_Number)} – ${esc(p.SKU)}</dd></dl><pre>${esc(draft)}</pre></div>`
-          : `<p class="muted">${state === '' ? 'No email is needed for this order.' : 'There is no email draft for this order.'}</p>`}</div>
+          : `<p class="muted">${state === '' ? 'No email is needed for this order.' : 'Not drafted yet.'}</p>`}</div>
       </div>
       <div class="decide">${foot}</div>`;
   }
@@ -571,7 +575,7 @@
     $('kpi-container').innerHTML = [
       ['Active orders', m.total, 'Checked against 6 rules'],
       ['Low stock', m.criticalRunway, 'Orders with under 2 days left'],
-      ['Supplier in the risk brief', primarySupplier, 'From the latest brief', 't'],
+      hasBrief ? ['Supplier in the risk brief', primarySupplier, 'From the latest brief', 't'] : ['Highest-risk supplier', primarySupplier, 'No risk brief yet', 't'],
       ['Highest-risk SKU', primarySKU, top ? `${CT.stock(top)} of stock left` : 'No order at risk', 't'],
       ['Value at stake', fmtINR(m.valueAtStake), 'Undelivered goods, escalated orders'],
     ].map(([label, value, sub, text]) => `<div><span class="small muted">${label}</span><b class="tnum ${text || ''}">${esc(value)}</b><span class="small muted">${sub}</span></div>`).join('');

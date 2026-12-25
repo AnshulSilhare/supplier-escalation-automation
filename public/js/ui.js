@@ -55,6 +55,8 @@ window.CT = window.CT || {};
   CT.st = (tone, text) => `<span class="st ${tone}">${text}</span>`;
   const STATE = { PENDING: ['wait', 'Waiting for approval'], APPROVED: ['good', 'Approved'], DECLINED: ['act hollow', 'Declined'], '': ['good hollow', 'Passed'] };
   CT.orderState = (po, short) => { const [tone, text] = STATE[CT.approvalState(po)]; return CT.st(tone, short ? text.split(' ')[0] : text); };
+  // Before the check has run in n8n, an order at risk has no email yet
+  CT.drafted = (po) => !!(po.supplier_email_body || po.Drafted_Email || po.Approval_State === 'PENDING');
   const CHECKS = ['overdue', 'asn', 'runway', 'otd', 'fill', 'critical'];
   CT.six = (po) => `<span class="six" aria-hidden="true">${CHECKS.map((k) => `<i${po._criteria[k] ? ' class="x"' : ''}></i>`).join('')}</span>`;
   CT.daysLate = (po, asOf) => -CT.daysUntil(po.Expected_Date, asOf);
@@ -121,7 +123,8 @@ window.CT = window.CT || {};
   CT.showSource = function (live, asOf) {
     const el = document.getElementById('ct-source');
     if (!el) return;
-    el.textContent = live ? 'Live data' : `Sample data as of ${CT.date(asOf)}`;
+    // The sheet behind the live pages holds made-up orders too, so a live page says so as well
+    el.textContent = live ? 'Live from n8n, sample data' : `Sample data as of ${CT.date(asOf)}`;
     el.dataset.live = live ? 'yes' : 'no';
   };
 
