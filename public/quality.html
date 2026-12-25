@@ -1,462 +1,140 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quality Incident Tracker</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        :root[data-theme="dark"] {
-            --bg: #0B0E14;
-            --surface: #12161F;
-            --surface2: #1A1F2B;
-            --ink: #E8E6E1;
-            --muted: #7A7670;
-            --line: #232836;
-            --glass-border: rgba(255, 255, 255, 0.1);
-        }
-        :root[data-theme="light"] {
-            --bg: #F4F5F7;
-            --surface: #FFFFFF;
-            --surface2: #F9FAFB;
-            --ink: #111827;
-            --muted: #6B7280;
-            --line: #D1D5DB;
-            --glass-border: rgba(0, 0, 0, 0.1);
-        }
-        :root {
-            --accent: #E05A4F;
-            --accent-glow: rgba(224, 90, 79, 0.15);
-            
-            --success: #10B981;
-            --success-bg: rgba(16, 185, 129, 0.1);
-            --warning: #F59E0B;
-            --warning-bg: rgba(245, 158, 11, 0.1);
-            --danger: #EF4444;
-            --danger-bg: rgba(239, 68, 68, 0.1);
-        }
-        
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: 'Calibri', 'Segoe UI', -apple-system, sans-serif;
-            background-color: var(--bg);
-            color: var(--ink);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            transition: background-color 0.3s, color 0.3s;
-        }
-
-        .container {
-            max-width: 1440px;
-            margin: 0 auto;
-            padding: 24px;
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-        }
-
-        /* Header */
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding-bottom: 24px;
-            border-bottom: 1px solid var(--line);
-        }
-
-        .header-title {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        
-        h1 {
-            font-size: 1.5rem;
-            font-weight: 600;
-        }
-        
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background-color: var(--success);
-            box-shadow: 0 0 10px var(--success);
-        }
-
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        button {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 16px;
-            border-radius: 8px;
-            font-family: 'Calibri', 'Segoe UI', -apple-system, sans-serif;
-            font-size: 0.875rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: none;
-        }
-        
-        .btn-primary {
-            background-color: var(--accent);
-            color: #ffffff;
-            box-shadow: 0 4px 12px var(--accent-glow);
-        }
-        .btn-primary:hover {
-            opacity: 0.9;
-            transform: translateY(-1px);
-        }
-
-        /* Glass Cards */
-        .glass-card {
-            background: var(--surface);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            padding: 20px;
-        }
-        
-        /* KPIs */
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 20px;
-        }
-        
-        .kpi-card {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-        
-        .kpi-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            color: var(--muted);
-            font-size: 0.875rem;
-            font-weight: 500;
-        }
-        
-        .kpi-icon {
-            padding: 8px;
-            border-radius: 8px;
-            background: var(--surface2);
-            color: var(--accent);
-        }
-
-        .kpi-value {
-            font-size: 2rem;
-            font-weight: 700;
-        }
-        
-        .val-danger { color: var(--danger); }
-        .val-warning { color: var(--warning); }
-        .val-success { color: var(--success); }
-        
-        /* Charts */
-        .chart-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 24px;
-        }
-        
-        .chart-container {
-            height: 300px;
-            width: 100%;
-            position: relative;
-        }
-        
-        .section-title {
-            font-size: 1.125rem;
-            font-weight: 600;
-            margin-bottom: 16px;
-            color: var(--ink);
-        }
-
-        /* Table */
-        .table-container {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-            font-size: 0.875rem;
-        }
-        
-        th, td {
-            padding: 16px;
-            border-bottom: 1px solid var(--line);
-        }
-        
-        th {
-            color: var(--muted);
-            font-weight: 500;
-            cursor: pointer;
-        }
-        th:hover {
-            color: var(--ink);
-        }
-        
-        tr:hover {
-            background-color: var(--surface2);
-        }
-        
-        /* Pills */
-        .pill {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 9999px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-        
-        .pill-danger { background-color: var(--danger-bg); color: var(--danger); }
-        .pill-warning { background-color: var(--warning-bg); color: var(--warning); }
-        .pill-success { background-color: var(--success-bg); color: var(--success); }
-
-        /* AI Alert Section */
-        .ai-alert-card {
-            border-color: var(--accent);
-            box-shadow: 0 0 15px var(--accent-glow);
-            animation: pulse-border 2s infinite;
-        }
-        
-        @keyframes pulse-border {
-            0% { box-shadow: 0 0 0 0 var(--accent-glow); }
-            70% { box-shadow: 0 0 0 10px rgba(224, 90, 79, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(224, 90, 79, 0); }
-        }
-
-        .ai-title {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: var(--accent);
-            font-weight: 600;
-            margin-bottom: 12px;
-            font-size: 1.125rem;
-        }
-        
-        .ai-content {
-            line-height: 1.6;
-            color: var(--ink);
-        }
-        
-        details {
-            cursor: pointer;
-        }
-        summary {
-            outline: none;
-            color: var(--accent);
-            font-weight: 500;
-        }
-        .ai-analysis-text {
-            margin-top: 8px;
-            padding-left: 12px;
-            border-left: 2px solid var(--line);
-            color: var(--muted);
-            font-size: 0.8rem;
-        }
-        
-        .spin { animation: spin 1s linear infinite; }
-        @keyframes spin { 100% { transform: rotate(360deg); } }
-    </style>
-    <script src="config.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quality | Supply Chain Control Tower</title>
+<meta name="description" content="Reject rates by supplier, defect types and every quality case.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g fill='%238A93A1'><rect x='11' y='1' width='6' height='5' rx='1.5'/><rect x='3' y='7.5' width='6' height='5' rx='1.5'/><rect x='11' y='7.5' width='6' height='5' rx='1.5'/><rect x='3' y='14' width='6' height='5' rx='1.5'/><rect x='11' y='14' width='6' height='5' rx='1.5'/></g><rect x='3' y='1' width='6' height='5' rx='1.5' fill='%232450B2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shared.css">
+<script src="config.js"></script>
 <script src="data/sample.js"></script>
 <script src="js/metrics.js"></script>
 <script src="js/ui.js"></script>
-<link rel="stylesheet" href="css/old-pages.css">
+<style>
+  .cases { display: flex; flex-wrap: wrap; gap: 0 12px; }
+  #table td { white-space: nowrap; }
+  #table th, #table td { padding-left: 8px; padding-right: 8px; }
+  #table th:first-child, #table td:first-child { padding-left: 24px; }
+  #table th:last-child, #table td:last-child { padding-right: 24px; }
+  @media (max-width: 600px) {
+    #table td { white-space: normal; }
+    #table th:first-child, #table td:first-child { padding-left: 16px; }
+    #table th:last-child, #table td:last-child { padding-right: 16px; }
+  }
+  .pop .facts { justify-content: start; margin: 0 0 20px; }
+</style>
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <header>
-            <div class="header-title">
-                <h1>QUALITY INCIDENT TRACKER</h1>
-            </div>
-            <div class="header-actions">
-                <span id="ct-source">Checking connection…</span>
-                <button class="btn-primary" onclick="runAutomation()" id="btn-run">
-                    <i data-lucide="zap"></i>
-                    Run Automation
-                </button>
-            </div>
-        </header>
+<script>CT.nav('quality');</script>
+<main class="wrap" id="main">
+  <header class="head">
+    <div><h1>Quality</h1><p id="line"></p></div>
+    <div class="row"><span id="ct-source"></span><button class="btn" type="button" id="btn-run">Run the quality check</button></div>
+  </header>
 
-        <!-- KPI Grid -->
-        <div class="kpi-grid" id="kpi-grid">
-            <!-- Will be populated by JS -->
-        </div>
-
-        <!-- Charts -->
-        <div class="chart-grid">
-            <div class="glass-card">
-                <h3 class="section-title">Defect Type Distribution</h3>
-                <div class="chart-container">
-                    <canvas id="defectTypeChart"></canvas>
-                </div>
-            </div>
-            <div class="glass-card">
-                <h3 class="section-title">Defect Rate by Supplier (%)</h3>
-                <div class="chart-container">
-                    <canvas id="supplierRateChart"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <!-- Data Table -->
-        <div class="glass-card">
-            <h3 class="section-title">Incident Log</h3>
-            <div class="table-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th onclick="sortTable(0)">Incident ID <i data-lucide="arrow-up-down" style="width: 14px; height: 14px; vertical-align: middle;"></i></th>
-                            <th onclick="sortTable(1)">Date <i data-lucide="arrow-up-down" style="width: 14px; height: 14px; vertical-align: middle;"></i></th>
-                            <th onclick="sortTable(2)">Supplier <i data-lucide="arrow-up-down" style="width: 14px; height: 14px; vertical-align: middle;"></i></th>
-                            <th onclick="sortTable(3)">SKU <i data-lucide="arrow-up-down" style="width: 14px; height: 14px; vertical-align: middle;"></i></th>
-                            <th>Qty Rcv</th>
-                            <th>Qty Rej</th>
-                            <th>Rate %</th>
-                            <th>Defect Type</th>
-                            <th>Severity</th>
-                            <th>Status</th>
-                            <th>AI Analysis</th>
-                        </tr>
-                    </thead>
-                    <tbody id="table-body">
-                        <!-- Will be populated by JS -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- AI Root Cause Alert -->
-        <div class="glass-card ai-alert-card">
-            <div class="ai-title">
-                <i data-lucide="brain-circuit"></i>
-                AI Root Cause Analysis
-            </div>
-            <div class="ai-content" id="ai-text">
-            </div>
-        </div>
-
+  <section class="panel lead" aria-label="Reject rates">
+    <div class="lead-text" id="worst"></div>
+    <div class="lead-chart">
+      <h2>Reject rate by supplier</h2>
+      <p class="muted small">Units rejected out of units received, all cases together</p>
+      <div id="rank"></div>
     </div>
+  </section>
 
-    <script>
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'light');
-    const { esc } = CT;
-    const $ = (id) => document.getElementById(id);
-    const SAMPLE = window.CT_SAMPLE;
+  <section class="panel figs four" id="figs" aria-label="Key figures"></section>
 
-    let charts = [];
+  <div class="cols">
+    <section class="panel">
+      <div class="panel-head"><h2>Root cause and next steps</h2></div>
+      <div class="panel-body prose" id="ai-text"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Cases by defect type</h2></div>
+      <div class="panel-body"><ul class="bars" id="types" style="padding:0"></ul></div>
+    </section>
+  </div>
 
-    const loadData = () => CT.load('quality-data', (d) => d.incidents?.[0]?.supplier && d.incidents[0].qtyRcv, show);
+  <section class="panel">
+    <div class="panel-head"><div><h2>All cases</h2><p class="small muted" id="table-note"></p></div></div>
+    <div class="scroll"><table id="table">
+      <thead><tr><th data-s>Case</th><th class="wide" data-s>Date</th><th class="wide" data-s>Supplier</th><th class="wide" data-s>SKU</th><th class="n wide" data-s>Received</th><th class="n wide" data-s>Rejected</th><th class="n" data-s>Reject rate</th><th class="wide" data-s>Defect</th><th class="wide" data-s>Severity</th><th data-s>Status</th><th class="wide">Analysis</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+</main>
 
-    function show(live) {
-        const rows = (live || SAMPLE.quality).incidents;
-        const m = CT.quality(rows);
-        CT.showSource(!!live, live?.as_of || SAMPLE.AS_OF);
-        renderCards(m); renderTable(rows); renderCharts(m);
-        CT.summary($('ai-text'), live?.ai_narrative, summaryHtml(m));
-        lucide.createIcons();
-    }
+<script>
+const { esc, plural } = CT;
+const $ = (id) => document.getElementById(id);
+let cases = [];
 
-    function renderCards(m) {
-        const card = (label, icon, value, cls) => `
-            <div class="glass-card kpi-card">
-                <div class="kpi-header"><span>${label}</span><i data-lucide="${icon}" class="kpi-icon"></i></div>
-                <div class="kpi-value ${cls}">${value}</div>
-            </div>`;
-        $('kpi-grid').innerHTML =
-            card('Total Incidents', 'alert-octagon', m.total, '') +
-            card('Open Cases', 'folder-open', m.open, m.open > 3 ? 'val-danger' : m.open ? 'val-warning' : 'val-success') +
-            card('Quality Index', 'shield-check', m.index + '%', m.index > 95 ? 'val-success' : m.index >= 90 ? 'val-warning' : 'val-danger') +
-            card('Suppliers Flagged', 'flag', m.flagged.length, m.flagged.length ? 'val-danger' : 'val-success');
-    }
+const loadData = () => CT.load('quality-data', (d) => d.incidents?.[0]?.supplier && d.incidents[0].qtyRcv, show);
+const STATUS = { OPEN: ['act', 'Open', 0], INVESTIGATING: ['wait', 'Investigating', 1], CLOSED: ['good hollow', 'Closed', 2] };
+const SEVERITY = { HIGH: ['High', 2], MEDIUM: ['Medium', 1], LOW: ['Low', 0] };
+const status = (r) => STATUS[r.status] || ['good hollow', esc(r.status), 3];
+const severity = (r) => SEVERITY[r.severity] || [esc(r.severity), 0];
+const rate = (r) => (r.qtyRej / r.qtyRcv) * 100;
+const units = (n) => Number(n).toLocaleString('en-IN');
+const open = (r, text) => `<button class="link" type="button" data-case="${esc(r.id)}">${text || esc(r.id)}</button>`;
 
-    function renderTable(rows) {
-        const sev = { HIGH: 'pill-danger', MEDIUM: 'pill-warning' }, stat = { OPEN: 'pill-danger', INVESTIGATING: 'pill-warning' };
-        $('table-body').innerHTML = rows.map((r) => `
-            <tr>
-                <td>${esc(r.id)}</td><td>${esc(r.date)}</td><td>${esc(r.supplier)}</td><td>${esc(r.sku)}</td>
-                <td>${esc(r.qtyRcv)}</td><td>${esc(r.qtyRej)}</td><td>${(r.qtyRej / r.qtyRcv * 100).toFixed(1)}</td>
-                <td>${esc(r.type)}</td>
-                <td><span class="pill ${sev[r.severity] || 'pill-success'}">${esc(r.severity)}</span></td>
-                <td><span class="pill ${stat[r.status] || 'pill-success'}">${esc(r.status)}</span></td>
-                <td><details><summary>View</summary><div class="ai-analysis-text">${esc(r.ai)}</div></details></td>
-            </tr>`).join('');
-    }
+function show(live) {
+  cases = (live || CT_SAMPLE.quality).incidents;
+  const m = CT.quality(cases);
+  CT.showSource(!!live, live?.as_of || CT_SAMPLE.AS_OF);
+  $('line').textContent = `${m.open} of ${m.total} cases are open`;
+  showWorst(m);
 
-    function summaryHtml(m) {
-        if (!m.flagged.length) return `<p>No supplier is above the ${m.limit}% reject limit.</p>`;
-        return m.flagged.map((s) => `
-            <p><strong>${esc(s.name)}</strong> has ${s.incidents.length} incidents (${esc(s.incidents.map((i) => i.id).join(', '))})
-            and a combined reject rate of <strong>${s.rate}%</strong>, above the ${m.limit}% limit.
-            Defect type: ${esc([...new Set(s.incidents.map((i) => i.type))].join(', '))}.</p><br>`).join('') + `
-            <strong>Recommended actions:</strong><br>
-            (1) Issue a Supplier Corrective Action Request (SCAR).<br>
-            (2) Ask for process control data and Cpk values for the affected dimensions.<br>
-            (3) Plan an on-site quality audit.<br>
-            (4) Start qualifying an approved backup supplier.`;
-    }
+  const max = Math.max(...m.suppliers.map((s) => s.rate), m.limit) * 1.05;
+  $('rank').innerHTML = CT.rank(m.suppliers.map((s) => ({ name: s.name, value: s.rate, text: `${s.rate.toFixed(1)}%`, tone: s.rate > m.limit ? 'low' : '',
+    end: `<span class="small muted">${plural(s.incidents.length, 'case', 'cases')}</span>` })), max, [[m.limit, `${m.limit}% limit`]]);
 
-    function renderCharts(m) {
-        charts.forEach((c) => c.destroy());
-        const ink = CT.css('--ink'), line = CT.css('--line');
-        Chart.defaults.color = ink;
-        charts = [
-            new Chart($('defectTypeChart').getContext('2d'), {
-                type: 'doughnut',
-                data: { labels: Object.keys(m.types), datasets: [{ data: Object.values(m.types), backgroundColor: ['#E05A4F', '#F59E0B', '#3B82F6', '#10B981', '#A78BFA'], borderWidth: 1, borderColor: line }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } }, cutout: '70%' }
-            }),
-            new Chart($('supplierRateChart').getContext('2d'), {
-                type: 'bar',
-                data: {
-                    labels: m.suppliers.map((s) => s.name),
-                    datasets: [{ label: 'Defect rate (%)', data: m.suppliers.map((s) => s.rate), backgroundColor: m.suppliers.map((s) => s.rate > m.limit ? '#EF4444' : s.rate >= 3 ? '#F59E0B' : '#10B981'), borderRadius: 6, maxBarThickness: 40 }]
-                },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: line } }, x: { grid: { display: false } } } },
-                plugins: [{
-                    id: 'limitLine',
-                    beforeDraw: ({ ctx, scales: { x, y } }) => {
-                        const at = y.getPixelForValue(m.limit);
-                        ctx.save(); ctx.beginPath(); ctx.moveTo(x.left, at); ctx.lineTo(x.right, at);
-                        ctx.lineWidth = 2; ctx.strokeStyle = '#EF4444'; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.restore();
-                    }
-                }]
-            })
-        ];
-    }
+  const figure = (label, value, note) => `<div><span class="small muted">${label}</span><b class="kpi-value">${value}</b><span class="small muted">${note}</span></div>`;
+  $('figs').innerHTML = figure('Cases', m.total, `From ${plural(m.suppliers.length, 'supplier', 'suppliers')}`)
+    + figure('Open cases', m.open, 'Open or being investigated')
+    + figure('Quality index', m.index + '%', 'Units received and not rejected')
+    + figure('Suppliers flagged', m.flagged.length, `Above the ${m.limit}% reject limit`);
 
-    function sortTable(col) { CT.sortTable('table-body', col); }
-    function runAutomation() { CT.run($('btn-run'), 'run-quality', loadData); }
+  $('types').innerHTML = Object.entries(m.types).sort((a, b) => b[1] - a[1]).map(([name, n]) => `<li><span>${esc(name)}</span><i style="--v:${n / m.total}"></i><span class="n">${n} of ${m.total}</span></li>`).join('');
 
-    lucide.createIcons();
-    loadData();
+  $('table-note').textContent = `Open cases first. A shaded rate is above ${m.limit}%. Choose a case to read its analysis`;
+  $('table').tBodies[0].innerHTML = [...cases].sort((a, b) => rate(b) - rate(a)).map((r) => `<tr><td data-v="${esc(r.id)}">${open(r)}<span class="phone-only small muted">${esc(r.supplier)}</span></td>
+    <td class="wide" data-v="${esc(r.date)}">${esc(CT.date(r.date))}</td><td class="wide">${esc(r.supplier)}</td><td class="wide muted">${esc(r.sku)}</td>
+    <td class="n wide" data-v="${esc(r.qtyRcv)}">${units(r.qtyRcv)}</td><td class="n wide" data-v="${esc(r.qtyRej)}">${units(r.qtyRej)}</td><td class="n${rate(r) > m.limit ? ' bad' : ''}" data-v="${rate(r)}">${rate(r).toFixed(1)}%</td>
+    <td class="wide">${esc(r.type)}</td><td class="wide" data-v="${severity(r)[1]}">${severity(r)[0]}</td><td data-v="${status(r)[2]}">${CT.st(...status(r))}</td><td class="wide">${open(r, 'Read')}</td></tr>`).join('');
+  CT.sortable($('table'), 9);
+
+  const steps = ['Issue a Supplier Corrective Action Request (SCAR).', 'Ask for process control data and Cpk values for the affected dimensions.', 'Plan an on-site quality audit.', 'Start qualifying an approved backup supplier.'];
+  CT.summary($('ai-text'), live?.ai_narrative, m.flagged.length ? `${m.flagged.map((s) => `<p><b>${esc(s.name)}</b> has ${plural(s.incidents.length, 'case', 'cases')} (${esc(s.incidents.map((i) => i.id).join(', '))}) and a combined reject rate of <b>${s.rate}%</b>, above the ${m.limit}% limit. Defect type: ${esc([...new Set(s.incidents.map((i) => i.type))].join(', '))}.</p>`).join('')}
+    <ol>${steps.map((x) => `<li>${x}</li>`).join('')}</ol>` : `<p>No supplier is above the ${m.limit}% reject limit.</p>`);
+}
+
+function showWorst(m) {
+  const s = m.suppliers[0], over = m.flagged.length > 0;
+  const total = (k) => s.incidents.reduce((t, r) => t + Number(r[k]), 0);
+  $('worst').innerHTML = `${CT.st(over ? 'act' : 'good', over ? 'Above the limit' : 'Every supplier is within the limit')}
+    <p class="big-n${over ? '' : ' calm'}">${s.rate}<span>% of units rejected</span></p>
+    <h2>${esc(s.name)} ${over ? `is above the ${m.limit}% reject limit` : 'has the highest reject rate'}</h2>
+    <dl class="facts" style="margin-bottom:0">
+      <dt>Rejected</dt><dd>${units(total('qtyRej'))} of ${units(total('qtyRcv'))} units</dd>
+      <dt>Defect type</dt><dd>${esc([...new Set(s.incidents.map((i) => i.type))].join(', '))}</dd>
+      <dt>Read the cases</dt><dd class="cases">${s.incidents.map((r) => open(r)).join('')}</dd>
+    </dl>`;
+}
+
+document.addEventListener('click', (ev) => {
+  const id = ev.target.closest('[data-case]')?.dataset.case, r = id && cases.find((x) => String(x.id) === id);
+  if (!r) return;
+  CT.popup(`Case ${r.id}`, `${r.supplier}, ${CT.date(r.date)}`, `<dl class="facts">
+      <dt>Status</dt><dd>${CT.st(...status(r))}</dd><dt>Severity</dt><dd>${severity(r)[0]}</dd><dt>Defect type</dt><dd>${esc(r.type)}</dd>
+      <dt>SKU</dt><dd>${esc(r.sku)}</dd><dt>Rejected</dt><dd>${units(r.qtyRej)} of ${units(r.qtyRcv)} units, ${rate(r).toFixed(1)}%</dd></dl>
+    <h3>Analysis</h3><p style="margin-top:4px">${esc(r.ai)}</p>`);
+});
+$('btn-run').onclick = () => CT.run($('btn-run'), 'run-quality', loadData);
+loadData();
 </script>
 </body>
 </html>
-
-

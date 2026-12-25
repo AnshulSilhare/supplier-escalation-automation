@@ -61,6 +61,59 @@ window.CT = window.CT || {};
   CT.daysLate = (po, asOf) => -CT.daysUntil(po.Expected_Date, asOf);
   CT.stock = (po) => (po._runway === null ? 'Not given' : `${po._runway.toFixed(1)} days`);
 
+  CT.plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  // ── All dashboards at once, for the overview and the digest. The numbers come from metrics.js ──
+  const PARTS = ['escalation', 'freight', 'quality', 'contracts', 'spend', 'scorecard', 'fulfillment'];
+  CT.hasAll = (d) => PARTS.every((k) => d[k]);
+  CT.overview = function (d, asOf) {
+    const pos = d.escalation.tracker.map((p) => CT.evaluatePO({ ...p }, asOf));
+    const e = CT.escalation(pos, d.escalation.unitCosts), f = CT.freight(d.freight.shipments), q = CT.quality(d.quality.incidents), c = CT.contracts(d.contracts.rows, asOf);
+    const s = CT.spend(d.spend), sc = CT.scorecard(d.scorecard.suppliers), o = CT.fulfillment(d.fulfillment);
+    const slow = [...f.carriers].sort((a, b) => b.delayed - a.delayed)[0], { plural } = CT;
+    // level: 2 = act now, 1 = watch, 0 = on track. text is a full sentence, short is one figure
+    const board = [
+      { page: 'escalation', name: 'Escalations', level: e.escalated ? 2 : 0, short: `${e.escalated} of ${e.total} orders escalated`,
+        text: `${e.escalated} of ${e.total} orders escalated, ${e.pending} waiting for approval` },
+      { page: 'freight', name: 'Freight', level: f.delayed ? 2 : 0, short: `${f.delayed} delayed ${f.delayed === 1 ? 'shipment' : 'shipments'}`,
+        text: f.delayed ? `${f.delayed} of ${f.total} shipments delayed, ${slow.delayed} of them with ${slow.carrier}` : 'No shipment is delayed' },
+      { page: 'quality', name: 'Quality', level: q.flagged.length ? 2 : 0, short: `${plural(q.flagged.length, 'supplier', 'suppliers')} above ${q.limit}% rejects`,
+        text: `${plural(q.open, 'open case', 'open cases')}${q.flagged.map((x) => `. ${x.name} has a ${x.rate}% reject rate, the limit is ${q.limit}%`).join('')}` },
+      { page: 'contracts', name: 'Contracts', level: c.expiring30 ? 2 : c.soon.length ? 1 : 0, short: `${c.soon.length} ending within 60 days`,
+        text: c.soon.length ? `${plural(c.soon.length, 'contract expires', 'contracts expire')} within 60 days, the first in ${plural(c.soon[0].days, 'day', 'days')}` : 'No contract expires within 60 days' },
+      { page: 'scorecard', name: 'Scorecard', level: sc.atRisk.length ? 1 : 0, short: `${plural(sc.atRisk.length, 'supplier', 'suppliers')} at grade C or D`,
+        text: sc.atRisk.length ? `${sc.atRisk.length} of ${sc.total} suppliers at grade C or D: ${sc.atRisk.map((x) => x.name).join(', ')}` : 'No supplier at grade C or D' },
+      { page: 'spend', name: 'Spend', level: s.variance > 0 ? 1 : 0, short: `${s.used}% of the budget used`,
+        text: `${s.used}% of the budget used${s.variance > 0 ? `, ${CT.lakhs(s.variance)} over` : ''}` },
+      { page: 'fulfillment', name: 'Fulfillment', level: o.perfectRate >= 90 ? 0 : 1, short: `${o.perfectRate}% perfect order rate`,
+        text: `${o.perfectRate}% perfect order rate, ${plural(o.pendingDispatch, 'order', 'orders')} not yet shipped` },
+    ].sort((a, b) => b.level - a.level);
+    return { pos, e, f, q, c, s, sc, o, slow, board };
+  };
+  const LEVEL = [['good', 'On track'], ['wait', 'Watch'], ['act', 'Act now']];
+  CT.board = (rows, words) => rows.map((r) => `<li><a href="${r.page}.html"><b>${r.name}</b>${CT.st(...LEVEL[r.level])}<span>${CT.esc(r[words])}</span>${CT.icon('arrow')}</a></li>`).join('');
+
+  // ── Ranked bars drawn with CSS, so they need no chart library ──
+  // rows: { name, value, text, end, tone: '' | 'mid' | 'low', tag, attrs }. limits: [[value, label], ...]
+  CT.rank = (rows, max, limits) => `<ol class="rank"><li class="axis" aria-hidden="true"><span>${limits.map(([at, label]) => `<em style="--at:${at / max}">${label}</em>`).join('')}</span></li>${rows.map((r) => {
+    const tag = r.tag || 'div';
+    return `<li><${tag} class="r ${r.tone || ''}" ${r.attrs || ''}><b>${CT.esc(r.name)}</b><span class="track" aria-hidden="true"><i style="--v:${(r.value || 0) / max}"></i></span><span class="n">${r.text}</span><span class="end">${r.end}</span></${tag}></li>`;
+  }).join('')}</ol>`;
+
+  // ── One pop-up for details. The browser keeps the focus inside, Escape closes it and the focus goes back ──
+  CT.popup = function (title, sub, html) {
+    let d = document.getElementById('ct-pop');
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'ct-pop'; d.className = 'pop'; d.setAttribute('aria-labelledby', 'ct-pop-title');
+      d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('[data-close]')) d.close(); });
+      document.body.appendChild(d);
+    }
+    d.innerHTML = `<div class="pop-head"><div><h2 id="ct-pop-title">${CT.esc(title)}</h2><p class="small muted">${CT.esc(sub)}</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="Close">${CT.icon('close')}</button></div><div class="pop-body">${html}</div>`;
+    d.showModal();
+  };
+
   CT.css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
   // Fills <span id="ct-source"> in the header. It never says "Live" while sample rows are on screen.
@@ -144,11 +197,32 @@ window.CT = window.CT || {};
 
   // Written summary. Live text comes from the workflow, sample text is built from the page's own numbers.
   CT.summary = function (el, liveText, sampleHtml) {
+    el.style.whiteSpace = liveText ? 'pre-line' : '';
     if (liveText) { el.textContent = liveText; return; }
     el.innerHTML = `${sampleHtml}<p class="ct-note">Sample text, filled in from the numbers on this page. In a live run Gemini writes it.</p>`;
   };
 
-  // Sorts the rows on screen. Click again to reverse.
+  // Makes the headers marked with data-s sortable by mouse and keyboard, and sorts by one of them now.
+  // A cell with data-v is sorted by that value instead of its text. Call it again after the rows are redrawn.
+  CT.sortable = function (table, col, dir = 'ascending') {
+    const heads = [...table.tHead.rows[0].cells];
+    const sort = (to, how) => {
+      heads.forEach((th, i) => { if (i === to) th.setAttribute('aria-sort', how); else th.removeAttribute('aria-sort'); });
+      const value = (tr) => tr.cells[to].dataset.v ?? tr.cells[to].textContent.trim();
+      const rows = [...table.tBodies[0].rows], numbers = rows.every((tr) => value(tr) !== '' && !isNaN(value(tr)));
+      rows.sort((a, b) => (numbers ? value(a) - value(b) : value(a).localeCompare(value(b))) * (how === 'ascending' ? 1 : -1))
+        .forEach((tr) => table.tBodies[0].appendChild(tr));
+    };
+    heads.forEach((th, i) => {
+      if (!('s' in th.dataset) || th.querySelector('button')) return;
+      th.innerHTML = `<button class="sort" type="button">${th.innerHTML}</button>`;
+      th.firstChild.onclick = () => sort(i, th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending');
+    });
+    const now = heads.findIndex((th) => th.hasAttribute('aria-sort'));
+    if (now >= 0) sort(now, heads[now].getAttribute('aria-sort')); else sort(col, dir);
+  };
+
+  // Sorts the rows on screen. Click again to reverse. Used by the pages that are not redesigned yet.
   CT.sortTable = function (tbodyId, col) {
     const body = document.getElementById(tbodyId);
     const asc = !(body.dataset.col === String(col) && body.dataset.dir === 'asc');

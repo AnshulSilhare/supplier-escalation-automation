@@ -1,459 +1,131 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DAILY OPS DIGEST</title>
-    <!-- Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Icons -->
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-    <style>
-        :root {
-            /* Base Dark Theme (Default) */
-            --bg: #0B0E14;
-            --surface: #12161F;
-            --surface2: #1A1F2B;
-            --ink: #E8E6E1;
-            --muted: #7A7670;
-            --line: #232836;
-            --glass-border: rgba(255, 255, 255, 0.05);
-            --accent: #4CAF7D;
-            
-            /* Status Colors */
-            --status-green: #4CAF50;
-            --status-amber: #FFC107;
-            --status-red: #F44336;
-            --status-blue: #2196F3;
-            --status-sky: #03A9F4;
-            --status-purple: #9C27B0;
-        }
-
-        [data-theme="light"] {
-            --bg: #F4F5F7;
-            --surface: #FFFFFF;
-            --surface2: #F9FAFB;
-            --ink: #111827;
-            --muted: #6B7280;
-            --line: #D1D5DB;
-            --glass-border: rgba(0, 0, 0, 0.1);
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: 'Calibri', 'Segoe UI', -apple-system, sans-serif;
-            background-color: var(--bg);
-            color: var(--ink);
-            line-height: 1.5;
-            padding: 24px;
-            transition: background-color 0.3s, color 0.3s;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        /* Glassmorphism Card Base */
-        .glass-card {
-            background-color: var(--surface);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            padding: 24px;
-        }
-
-        /* Header */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 24px;
-            border-bottom: 3px solid var(--accent);
-            padding-bottom: 16px;
-        }
-
-        .header h1 {
-            font-size: 1.5rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .connection-status {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.875rem;
-            color: var(--muted);
-        }
-
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background-color: var(--status-green);
-            box-shadow: 0 0 8px var(--status-green);
-        }
-
-        /* Section 1: KPI Grid */
-        .section-title {
-            font-size: 1.125rem;
-            font-weight: 600;
-            margin: 32px 0 16px 0;
-            color: var(--ink);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
-        }
-
-        @media (max-width: 768px) {
-            .kpi-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-        @media (max-width: 480px) {
-            .kpi-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .kpi-card {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            padding: 16px;
-        }
-
-        .kpi-icon-wrapper {
-            width: 48px;
-            height: 48px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: var(--surface2);
-        }
-        
-        .kpi-content h3 {
-            font-size: 0.875rem;
-            color: var(--muted);
-            font-weight: 500;
-        }
-
-        .kpi-content p {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: var(--ink);
-        }
-
-        /* Specific Icon Colors */
-        .icon-blue { color: var(--status-blue); }
-        .icon-red { color: var(--status-red); }
-        .icon-sky { color: var(--status-sky); }
-        .icon-amber { color: var(--status-amber); }
-
-        /* Section 2: Module Status Table */
-        .table-container {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-
-        th, td {
-            padding: 12px 16px;
-            border-bottom: 1px solid var(--line);
-        }
-
-        th {
-            font-size: 0.875rem;
-            color: var(--muted);
-            font-weight: 500;
-        }
-
-        tr {
-            cursor: pointer;
-            transition: background-color 0.2s;
-        }
-
-        tr:hover {
-            background-color: var(--surface2);
-        }
-
-        tr:last-child td {
-            border-bottom: none;
-        }
-
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 10px;
-            border-radius: 12px;
-            font-size: 0.875rem;
-            font-weight: 500;
-            background-color: var(--surface2);
-        }
-
-        .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-        }
-
-        .dot.green { background-color: var(--status-green); }
-        .dot.amber { background-color: var(--status-amber); }
-        .dot.red { background-color: var(--status-red); }
-
-        /* Section 3: AI Executive Summary */
-        .summary-content {
-            font-size: 0.95rem;
-            line-height: 1.6;
-            color: var(--ink);
-        }
-        
-        .summary-content p {
-            margin-bottom: 12px;
-        }
-
-        .summary-content h4 {
-            margin-top: 20px;
-            margin-bottom: 8px;
-            color: var(--accent);
-        }
-        
-        .summary-content ol {
-            margin-left: 20px;
-            margin-bottom: 12px;
-        }
-        
-        .summary-content li {
-            margin-bottom: 4px;
-        }
-
-        /* Section 4: Quick Actions */
-        .actions-row {
-            display: flex;
-            gap: 16px;
-            margin-top: 24px;
-            flex-wrap: wrap;
-        }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 16px;
-            border-radius: 6px;
-            font-size: 0.875rem;
-            font-weight: 500;
-            cursor: pointer;
-            border: none;
-            transition: opacity 0.2s, transform 0.1s;
-        }
-
-        .btn:active {
-            transform: scale(0.98);
-        }
-
-        .btn:hover {
-            opacity: 0.9;
-        }
-
-        .btn-primary {
-            background-color: var(--accent);
-            color: white;
-        }
-        
-        .btn-secondary {
-            background-color: var(--surface2);
-            color: var(--ink);
-            border: 1px solid var(--line);
-        }
-
-        .btn-blue { background-color: var(--status-blue); color: white; }
-        .btn-purple { background-color: var(--status-purple); color: white; }
-        
-    </style>
-    <script src="config.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily digest | Supply Chain Control Tower</title>
+<meta name="description" content="What needs doing today across orders, freight, quality, contracts, suppliers, spend and fulfillment.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g fill='%238A93A1'><rect x='11' y='1' width='6' height='5' rx='1.5'/><rect x='3' y='7.5' width='6' height='5' rx='1.5'/><rect x='11' y='7.5' width='6' height='5' rx='1.5'/><rect x='3' y='14' width='6' height='5' rx='1.5'/><rect x='11' y='14' width='6' height='5' rx='1.5'/></g><rect x='3' y='1' width='6' height='5' rx='1.5' fill='%232450B2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shared.css">
+<script src="config.js"></script>
 <script src="data/sample.js"></script>
 <script src="js/metrics.js"></script>
 <script src="js/ui.js"></script>
-<link rel="stylesheet" href="css/old-pages.css">
+<style>
+  /* What to do today, most urgent first */
+  .todo { padding: 24px 0 8px; }
+  .todo h2 { padding: 0 24px 8px; }
+  .todo ol { padding: 0; list-style: none; counter-reset: n; }
+  .todo a, .todo .none { display: grid; grid-template-columns: 24px minmax(0, 1fr) 16px; gap: 0 12px; align-items: center; padding: 12px 24px; border-top: 1px solid var(--line); color: inherit; text-decoration: none; transition: background-color 150ms var(--ease); }
+  .todo .none { display: block; color: var(--muted); }
+  .todo li:first-child a, .todo .none { border-top: 0; }
+  .todo a:hover { background: var(--hover); }
+  .todo a::before { counter-increment: n; content: counter(n); color: var(--muted); font-size: 18px; line-height: 24px; }
+  .todo b { display: block; font-weight: 500; }
+  .todo .ico { color: var(--muted); }
+  /* Six figures beside it */
+  .six-figs.lead-chart { padding-top: 24px; }
+  .six-figs { display: grid; grid-template: auto repeat(3, 1fr) / 1fr 1fr; align-items: center; gap: 8px 24px; }
+  .six-figs h2 { grid-column: 1 / -1; }
+  .six-figs b { display: block; font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.03em; }
+  .short a { grid-template-columns: 96px 80px minmax(0, 1fr) 16px; font-size: 14px; line-height: 20px; }
+  @media (max-width: 1120px) { .six-figs { grid-template: auto / repeat(3, 1fr); gap: 20px 24px; } }
+  @media (max-width: 760px) { .short a { grid-template-columns: minmax(0, 1fr) auto; } }
+  @media (max-width: 600px) {
+    .head .btn { padding: 0 12px; }
+    .todo { padding-top: 16px; }
+    .todo h2 { padding: 0 16px 4px; }
+    .todo a, .todo .none { padding: 12px 16px; }
+    .six-figs { grid-template: auto / 1fr 1fr; align-items: end; gap: 16px; }
+    .six-figs b { font-size: 32px; line-height: 36px; }
+  }
+  @media print { .lead.wide-left { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .cols { grid-template-columns: minmax(0, 1fr); } .lead-chart { border-top: 0; } .six-figs { grid-template: auto / 1fr 1fr; align-content: start; align-items: end; row-gap: 24px; } .ico { display: none; } }
+</style>
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <div class="header glass-card" style="padding: 16px 24px;">
-            <h1><i data-lucide="coffee" style="color: var(--accent)"></i> Morning Operations Brief</h1>
-            <span id="ct-source">Checking connection…</span>
-        </div>
-
-        <!-- Section 1: KPI Grid -->
-        <h2 class="section-title"><i data-lucide="activity"></i> Supply Chain Health</h2>
-        <div class="kpi-grid">
-            <div class="kpi-card glass-card">
-                <div class="kpi-icon-wrapper"><i data-lucide="file-text" class="icon-blue"></i></div>
-                <div class="kpi-content">
-                    <h3>Active POs</h3>
-                    <p id="kpi-active">--</p>
-                </div>
-            </div>
-            <div class="kpi-card glass-card">
-                <div class="kpi-icon-wrapper"><i data-lucide="alert-triangle" class="icon-red"></i></div>
-                <div class="kpi-content">
-                    <h3>Overdue POs</h3>
-                    <p id="kpi-overdue">--</p>
-                </div>
-            </div>
-            <div class="kpi-card glass-card">
-                <div class="kpi-icon-wrapper"><i data-lucide="truck" class="icon-sky"></i></div>
-                <div class="kpi-content">
-                    <h3>Shipments In Transit</h3>
-                    <p id="kpi-transit">--</p>
-                </div>
-            </div>
-            <div class="kpi-card glass-card">
-                <div class="kpi-icon-wrapper"><i data-lucide="clock" class="icon-red"></i></div>
-                <div class="kpi-content">
-                    <h3>Delayed Shipments</h3>
-                    <p id="kpi-delayed">--</p>
-                </div>
-            </div>
-            <div class="kpi-card glass-card">
-                <div class="kpi-icon-wrapper"><i data-lucide="shield-alert" class="icon-amber"></i></div>
-                <div class="kpi-content">
-                    <h3>Open Quality Cases</h3>
-                    <p id="kpi-quality">--</p>
-                </div>
-            </div>
-            <div class="kpi-card glass-card">
-                <div class="kpi-icon-wrapper"><i data-lucide="file-warning" class="icon-red"></i></div>
-                <div class="kpi-content">
-                    <h3>Contracts Expiring in 30 Days</h3>
-                    <p id="kpi-contracts">--</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Section 2: Module Status -->
-        <h2 class="section-title"><i data-lucide="layout-grid"></i> Module Status</h2>
-        <div class="glass-card table-container">
-            <table id="status-table">
-                <thead>
-                    <tr>
-                        <th>Module</th>
-                        <th>Status</th>
-                        <th>Key Metric</th>
-                        <th>Data As Of</th>
-                    </tr>
-                </thead>
-                <tbody id="table-body">
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Section 3: AI Executive Summary -->
-        <h2 class="section-title"><i data-lucide="brain-circuit"></i> AI Executive Summary</h2>
-        <div class="glass-card summary-content" id="ai-summary">
-        </div>
-
-        <!-- Section 4: Quick Actions -->
-        <div class="actions-row">
-            <button class="btn btn-primary" id="btn-run" onclick="runAutomation()">
-                <i data-lucide="play"></i> Run Digest
-            </button>
-            <button class="btn btn-blue" onclick="CT.toast('Not available in this demo. No PDF was created.', 'warn')">
-                <i data-lucide="download"></i> Export PDF Report
-            </button>
-            <button class="btn btn-purple" onclick="CT.toast('Not available in this demo. No email was sent.', 'warn')">
-                <i data-lucide="mail"></i> Send Digest Email
-            </button>
-            <button class="btn btn-secondary" onclick="refresh()">
-                <i data-lucide="refresh-cw"></i> Refresh Data
-            </button>
-        </div>
+<script>CT.nav('digest');</script>
+<main class="wrap" id="main">
+  <header class="head">
+    <div><h1>Daily digest</h1><p id="line"></p></div>
+    <div class="row">
+      <span id="ct-source"></span>
+      <button class="btn" type="button" onclick="window.print()">Save as PDF</button>
+      <button class="btn" type="button" id="btn-refresh">Refresh</button>
+      <button class="btn" type="button" id="btn-run">Run digest</button>
     </div>
+  </header>
 
+  <section class="panel lead wide-left" aria-label="Today">
+    <div class="todo"><h2>To do today</h2><ol id="todo"></ol></div>
+    <div class="lead-chart six-figs">
+      <h2>In numbers</h2>
+      <div><span class="small muted">Active orders</span><b id="kpi-active"></b></div>
+      <div><span class="small muted">Overdue orders</span><b id="kpi-overdue"></b></div>
+      <div><span class="small muted">Shipments in transit</span><b id="kpi-transit"></b></div>
+      <div><span class="small muted">Delayed shipments</span><b id="kpi-delayed"></b></div>
+      <div><span class="small muted">Open quality cases</span><b id="kpi-quality"></b></div>
+      <div><span class="small muted">Contracts ending in 30 days</span><b id="kpi-contracts"></b></div>
+    </div>
+  </section>
 
-    <script>
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'light');
-    const { esc } = CT;
-    const $ = (id) => document.getElementById(id);
-    const SAMPLE = window.CT_SAMPLE;
+  <div class="cols">
+    <section class="panel">
+      <div class="panel-head"><h2>Summary</h2></div>
+      <div class="panel-body prose" id="ai-summary"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Status of each dashboard</h2></div>
+      <ul class="board short" id="board"></ul>
+    </section>
+  </div>
+</main>
 
-    const PARTS = ['escalation', 'freight', 'quality', 'contracts', 'spend', 'scorecard', 'fulfillment'];
+<script>
+const { esc, plural } = CT;
+const $ = (id) => document.getElementById(id);
 
-    // Live only if the reply has every module in the same shape as data/sample.js
-    const loadData = () => CT.load('digest-data', (d) => PARTS.every((k) => d[k]), show);
+// Live only if the reply has every dashboard in the same shape as data/sample.js
+const loadData = () => CT.load('digest-data', CT.hasAll, show);
 
-    function show(live) {
-        const d = live || SAMPLE, asOf = live?.as_of || SAMPLE.AS_OF;
-        CT.showSource(!!live, asOf);
+function show(live) {
+  const asOf = live?.as_of || CT_SAMPLE.AS_OF;
+  CT.showSource(!!live, asOf);
+  const m = CT.overview(live || CT_SAMPLE, asOf), { e, f, q, c, s, o, slow } = m;
 
-        // The same functions as the module pages
-        const pos = d.escalation.tracker.map((p) => CT.evaluatePO({ ...p }, asOf));
-        const e = CT.escalation(pos, d.escalation.unitCosts), f = CT.freight(d.freight.shipments), q = CT.quality(d.quality.incidents);
-        const c = CT.contracts(d.contracts.rows, asOf), s = CT.spend(d.spend), sc = CT.scorecard(d.scorecard.suppliers), o = CT.fulfillment(d.fulfillment);
+  const figures = { active: e.total, overdue: e.overdue, transit: f.inTransit, delayed: f.delayed, quality: q.open, contracts: c.expiring30 };
+  for (const [k, v] of Object.entries(figures)) $('kpi-' + k).textContent = v;
 
-        const cards = { active: e.total, overdue: e.overdue, transit: f.inTransit, delayed: f.delayed, quality: q.open, contracts: c.expiring30 };
-        for (const [k, v] of Object.entries(cards)) $('kpi-' + k).textContent = v;
+  // [page to open, what to do, why]
+  const todo = [
+    ...e.pendingRows.map((p) => [`escalation.html#${encodeURIComponent(p.PO_Number)}`, `Review the escalation email for PO ${p.PO_Number}`, `${p.Supplier_Name}, ${p._runway === null ? 'stock not given' : `${CT.stock(p)} of stock left`}`]),
+    ...q.flagged.map((x) => ['quality.html', `Raise a corrective action request with ${x.name}`, `${x.rate}% of units rejected over ${plural(x.incidents.length, 'incident', 'incidents')}, the limit is ${q.limit}%`]),
+    ...(slow?.delayed ? [['freight.html', `Review delayed shipments with ${slow.carrier}`, `${slow.delayed} of the ${plural(f.delayed, 'delayed shipment', 'delayed shipments')}`]] : []),
+    ...c.soon.map((x) => ['contracts.html', `Start the renewal for ${x.supplier}`, `The contract ends in ${plural(x.days, 'day', 'days')}`]),
+  ];
+  $('line').textContent = todo.length ? `${plural(todo.length, 'action', 'actions')} for ${CT.date(asOf)}, most urgent first` : `No action needed on ${CT.date(asOf)}`;
+  $('todo').innerHTML = todo.map(([href, what, why]) => `<li><a href="${href}"><span><b>${esc(what)}</b><span class="small muted">${esc(why)}</span></span>${CT.icon('arrow')}</a></li>`).join('')
+    || '<li class="none">Nothing needs action today</li>';
 
-        const rows = [
-            ['Escalation Console', e.escalated ? 'Alert' : 'Healthy', `${e.escalated} of ${e.total} POs escalated`],
-            ['Supplier Scorecard', sc.atRisk.length ? 'Warning' : 'Healthy', `${sc.atRisk.length} supplier(s) at grade C or D`],
-            ['Freight Tracker', f.delayed ? 'Alert' : 'Healthy', `${f.delayed} delayed shipments`],
-            ['Quality Tracker', q.flagged.length ? 'Alert' : 'Healthy', `${q.flagged.length} supplier(s) above ${q.limit}% rejects`],
-            ['Contract Manager', c.expiring30 ? 'Alert' : c.soon.length ? 'Warning' : 'Healthy', `${c.soon.length} expiring in 60 days`],
-            ['Spend Tracker', s.variance > 0 ? 'Warning' : 'Healthy', `${s.used}% of budget used`],
-            ['Order Fulfillment', o.perfectRate >= 90 ? 'Healthy' : 'Warning', `${o.perfectRate}% perfect order rate`]
-        ];
-        const dot = { Healthy: 'green', Warning: 'amber', Alert: 'red' };
-        $('table-body').innerHTML = rows.map(([name, status, metric]) => `
-            <tr><td>${name}</td><td><div class="status-pill"><div class="dot ${dot[status]}"></div>${status}</div></td><td>${metric}</td><td>${esc(asOf)}</td></tr>`).join('');
+  const part = (name, text) => `<dt>${name}</dt><dd>${text}</dd>`;
+  CT.summary($('ai-summary'), live?.ai_narrative, `<dl>${
+    part('Orders', `${e.total} active, ${e.overdue} overdue. ${e.escalated} are escalated: ${e.approved} approved and ${e.pending} waiting for approval.`)
+    + part('Freight', `${f.inTransit} shipments in transit and ${f.delayed} delayed.${slow?.delayed ? ` ${esc(slow.carrier)} has ${slow.delayed} of the ${f.delayed} delays.` : ''}`)
+    + part('Quality', `${q.open} open cases. ${q.flagged.map((x) => `${esc(x.name)} has a reject rate of ${x.rate}% over ${x.incidents.length} incidents.`).join(' ')}`)
+    + part('Contracts', `${c.expiring30} expire in 30 days. ${c.soon.map((x) => `${esc(x.supplier)}: ${x.days} days left.`).join(' ')}`)
+    + part('Spend', `${CT.lakhs(s.actual)}, ${s.used}% of the budget. ${esc(s.worst.month)} had the largest overrun (+${s.worst.varPct}%).`)
+    + part('Fulfillment', `${o.total} orders, ${o.perfectRate}% perfect order rate on delivered orders, ${o.pendingDispatch} not yet shipped.`)}</dl>`);
+  $('board').innerHTML = CT.board(m.board, 'short');
+}
 
-        const slow = [...f.carriers].sort((a, b) => b.delayed - a.delayed)[0];
-        const actions = [
-            ...e.pendingRows.map((p) => `Review the escalation email for PO ${esc(p.PO_Number)} (${esc(p.Supplier_Name)})`),
-            ...q.flagged.map((x) => `Raise a corrective action request with ${esc(x.name)}`),
-            ...(slow.delayed ? [`Review delayed shipments with ${esc(slow.carrier)}`] : []),
-            ...c.soon.map((x) => `Start the renewal for ${esc(x.supplier)}`)
-        ];
-        CT.summary($('ai-summary'), live?.ai_narrative, `
-            <p>Summary for ${esc(asOf)}:</p>
-            <p>📦 <strong>Procurement:</strong> ${e.total} active POs, ${e.overdue} overdue. ${e.escalated} are escalated: ${e.approved} approved and ${e.pending} waiting for approval.</p>
-            <p>🚚 <strong>Logistics:</strong> ${f.inTransit} shipments in transit and ${f.delayed} delayed. ${slow.delayed ? `${esc(slow.carrier)} has ${slow.delayed} of the ${f.delayed} delays.` : ''}</p>
-            <p>🔬 <strong>Quality:</strong> ${q.open} open cases. ${q.flagged.map((x) => `${esc(x.name)} has a reject rate of ${x.rate}% over ${x.incidents.length} incidents.`).join(' ')}</p>
-            <p>📋 <strong>Contracts:</strong> ${c.expiring30} expire in 30 days. ${c.soon.map((x) => `${esc(x.supplier)}: ${x.days} days left.`).join(' ')}</p>
-            <p>💰 <strong>Spend:</strong> ${CT.lakhs(s.actual)}, ${s.used}% of budget. ${esc(s.worst.month)} had the largest overrun (+${s.worst.varPct}%).</p>
-            <p>📊 <strong>Fulfillment:</strong> ${o.total} orders, ${o.perfectRate}% perfect order rate on delivered orders, ${o.pendingDispatch} not yet shipped.</p>
-            <h4>Priority actions:</h4><ol>${actions.map((a) => `<li>${a}</li>`).join('')}</ol>`);
-    }
-
-    async function refresh() {
-        const live = await loadData();
-        CT.toast(live ? 'Data refreshed.' : 'Backend not available. Still showing sample data.', live ? 'ok' : 'warn');
-    }
-    function runAutomation() { CT.run($('btn-run'), 'run-digest', loadData); }
-
-    lucide.createIcons();
-    loadData();
+$('btn-refresh').onclick = async () => {
+  const live = await loadData();
+  CT.toast(live ? 'Data refreshed.' : 'Backend not available. Still showing sample data.', live ? 'ok' : 'warn');
+};
+$('btn-run').onclick = () => CT.run($('btn-run'), 'run-digest', loadData);
+loadData();
 </script>
 </body>
 </html>

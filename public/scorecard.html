@@ -1,448 +1,144 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Supplier Scorecard</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        :root {
-            --bg: #F4F5F7;
-            --surface: #FFFFFF;
-            --surface2: #F9FAFB;
-            --ink: #111827;
-            --muted: #6B7280;
-            --line: #D1D5DB;
-            --accent: #E5A336;
-            --accent-glow: rgba(229, 163, 54, 0.2);
-            --glass-border: rgba(209, 213, 219, 0.5);
-            --green: #10B981;
-            --green-bg: rgba(16, 185, 129, 0.1);
-            --red: #EF4444;
-            --red-bg: rgba(239, 68, 68, 0.1);
-            --amber: #F59E0B;
-            --amber-bg: rgba(245, 158, 11, 0.1);
-            --blue: #3B82F6;
-            --blue-bg: rgba(59, 130, 246, 0.1);
-        }
-
-        [data-theme="dark"] {
-            --bg: #0B0E14;
-            --surface: #12161F;
-            --surface2: #1A1F2B;
-            --ink: #E8E6E1;
-            --muted: #7A7670;
-            --line: #232836;
-            --glass-border: rgba(35, 40, 54, 0.5);
-            --accent-glow: rgba(229, 163, 54, 0.15);
-        }
-
-        body {
-            font-family: 'Calibri', 'Segoe UI', -apple-system, sans-serif;
-            background-color: var(--bg);
-            color: var(--ink);
-            margin: 0;
-            padding: 24px;
-            transition: background-color 0.3s, color 0.3s;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 32px;
-        }
-
-        .header h1 {
-            font-size: 1.5rem;
-            font-weight: 600;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .connection-status {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.875rem;
-            color: var(--muted);
-        }
-        
-        .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: var(--green);
-            box-shadow: 0 0 8px var(--green);
-        }
-
-        .btn-run {
-            background-color: var(--accent);
-            color: #000;
-            border: none;
-            padding: 10px 16px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.875rem;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 4px 12px var(--accent-glow);
-        }
-
-        .btn-run:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px var(--accent-glow);
-        }
-
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 20px;
-            margin-bottom: 32px;
-        }
-
-        .card {
-            background-color: var(--surface);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            padding: 20px;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        .card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-        }
-
-        .kpi-card {
-            opacity: 0;
-            transform: translateY(20px);
-            animation: fadeUp 0.5s forwards ease-out;
-        }
-        
-        .kpi-card:nth-child(1) { animation-delay: 0.1s; }
-        .kpi-card:nth-child(2) { animation-delay: 0.2s; }
-        .kpi-card:nth-child(3) { animation-delay: 0.3s; }
-        .kpi-card:nth-child(4) { animation-delay: 0.4s; }
-
-        @keyframes fadeUp {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .kpi-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-            color: var(--muted);
-            font-size: 0.875rem;
-            font-weight: 500;
-        }
-
-        .kpi-icon {
-            color: var(--accent);
-        }
-
-        .kpi-value {
-            font-size: 2rem;
-            font-weight: 700;
-        }
-
-        .kpi-color-green { color: var(--green); }
-        .kpi-color-amber { color: var(--amber); }
-        .kpi-color-red { color: var(--red); }
-
-        .main-grid {
-            display: grid;
-            grid-template-columns: 1fr 2fr;
-            gap: 24px;
-            margin-bottom: 32px;
-        }
-        
-        @media (max-width: 1024px) {
-            .main-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .chart-container {
-            height: 400px;
-            position: relative;
-        }
-
-        .table-container {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th {
-            text-align: left;
-            padding: 12px 16px;
-            border-bottom: 1px solid var(--line);
-            color: var(--muted);
-            font-weight: 500;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            cursor: pointer;
-            user-select: none;
-        }
-        
-        th:hover {
-            color: var(--ink);
-        }
-
-        td {
-            padding: 16px;
-            border-bottom: 1px solid var(--line);
-            font-size: 0.875rem;
-        }
-
-        tr:last-child td {
-            border-bottom: none;
-        }
-
-        tr {
-            transition: background-color 0.2s;
-        }
-
-        tr:hover {
-            background-color: var(--surface2);
-        }
-
-        .badge {
-            padding: 4px 10px;
-            border-radius: 9999px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .badge-A { background-color: var(--green-bg); color: var(--green); }
-        .badge-B { background-color: var(--blue-bg); color: var(--blue); }
-        .badge-C { background-color: var(--amber-bg); color: var(--amber); }
-        .badge-D { background-color: var(--red-bg); color: var(--red); }
-        
-        .ai-narrative {
-            margin-top: 32px;
-        }
-        
-        .ai-narrative h2 {
-            font-size: 1.125rem;
-            font-weight: 600;
-            margin-bottom: 16px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .ai-text {
-            line-height: 1.6;
-            color: var(--ink);
-        }
-        
-        .ai-icon {
-            color: var(--accent);
-        }
-        
-        .toast {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            background-color: var(--surface2);
-            color: var(--ink);
-            padding: 16px 24px;
-            border-radius: 8px;
-            border: 1px solid var(--glass-border);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            transform: translateY(100px);
-            opacity: 0;
-            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-            z-index: 1000;
-        }
-        
-        .toast.show {
-            transform: translateY(0);
-            opacity: 1;
-        }
-
-        .truncate {
-            max-width: 200px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        
-        .negative-val { color: var(--green); }
-        .positive-val { color: var(--red); }
-    </style>
-    <script src="config.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supplier scorecard | Supply Chain Control Tower</title>
+<meta name="description" content="Grades every supplier on delivery, quality, cost and lead time.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g fill='%238A93A1'><rect x='11' y='1' width='6' height='5' rx='1.5'/><rect x='3' y='7.5' width='6' height='5' rx='1.5'/><rect x='11' y='7.5' width='6' height='5' rx='1.5'/><rect x='3' y='14' width='6' height='5' rx='1.5'/><rect x='11' y='14' width='6' height='5' rx='1.5'/></g><rect x='3' y='1' width='6' height='5' rx='1.5' fill='%232450B2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shared.css">
+<script src="config.js"></script>
 <script src="data/sample.js"></script>
 <script src="js/metrics.js"></script>
 <script src="js/ui.js"></script>
-<link rel="stylesheet" href="css/old-pages.css">
+<style>
+  .grade { display: inline-block; min-width: 24px; padding: 2px 8px; border-radius: 6px; background: var(--sunk); font-size: 14px; font-weight: 600; line-height: 20px; text-align: center; white-space: nowrap; }
+  .grade.A { background: var(--ok-soft); color: var(--ok); }
+  .grade.C { background: var(--warn-soft); color: var(--warn); }
+  .grade.D { background: var(--critical-soft); color: var(--critical); }
+  /* How the chosen supplier got its score */
+  #detail h2:focus { outline: none; }
+  #detail .big-n { font-size: 88px; line-height: 76px; }
+  .parts { margin: 20px 0 16px; }
+  .parts th, .parts td { padding: 8px 12px 8px 0; }
+  .parts th:last-child, .parts td:last-child { padding-right: 0; }
+  .parts th:first-child, .parts td:first-child { padding-left: 0; }
+  .parts td:first-child span { display: block; }
+  .parts td.n { white-space: nowrap; }
+  #rank .r { min-height: 40px; }
+  .meter { position: relative; display: block; width: 100%; min-width: 72px; height: 8px; border-radius: 4px; background: var(--sunk); }
+  .meter i { display: block; width: calc(var(--v) * 100%); height: 100%; border-radius: 4px; background: var(--accent); }
+  .meter u { position: absolute; left: calc(var(--avg) * 100%); top: -4px; bottom: -4px; border-left: 2px solid var(--ink); }
+  .comment { min-width: 240px; color: var(--muted); }
+  @media (max-width: 600px) { .parts thead th { white-space: normal; vertical-align: bottom; } #rank .r { min-height: 48px; } #detail .big-n { font-size: 64px; line-height: 60px; } }
+</style>
 </head>
 <body>
+<script>CT.nav('scorecard');</script>
+<main class="wrap" id="main">
+  <header class="head">
+    <div><h1>Supplier scorecard</h1><p id="line"></p></div>
+    <div class="row"><span id="ct-source"></span><button class="btn" type="button" id="btn-run">Run the scorecard</button></div>
+  </header>
 
-    <div class="header">
-        <h1><i data-lucide="bar-chart-2"></i> Supplier Scorecard</h1>
-        <div class="header-actions">
-            <span id="ct-source">Checking connection…</span>
-            <button class="btn-run" id="btn-run" onclick="runAutomation()">
-                <i data-lucide="play" size="18"></i> Run Automation
-            </button>
-        </div>
+  <section class="panel lead" aria-label="Supplier scores">
+    <div class="lead-text" id="detail"></div>
+    <div class="lead-chart">
+      <h2>Score of each supplier, lowest first</h2>
+      <p class="muted small">Out of 100. Choose a supplier to see how it got its score</p>
+      <div id="rank"></div>
+      <p class="total small muted">On-time delivery and quality count for 30% each, cost and lead time for 20% each. A starts at 85, B at 70, C at 55.</p>
     </div>
+  </section>
 
-    <div class="kpi-grid" id="kpiGrid">
-        <!-- Rendered by JS -->
-    </div>
+  <section class="panel figs four" id="figs" aria-label="Key figures"></section>
 
-    <div class="main-grid">
-        <div class="card">
-            <h3 style="margin-top: 0; margin-bottom: 16px; font-size: 1rem; font-weight: 600;">Supplier Comparison</h3>
-            <div class="chart-container">
-                <canvas id="radarChart"></canvas>
-            </div>
-        </div>
-        
-        <div class="card table-container">
-            <h3 style="margin-top: 0; margin-bottom: 16px; font-size: 1rem; font-weight: 600;">Supplier Performance Details</h3>
-            <table id="supplierTable">
-                <thead>
-                    <tr>
-                        <th onclick="sortTable(0)">Supplier Name</th>
-                        <th onclick="sortTable(1)">Grade</th>
-                        <th onclick="sortTable(2)">OTIF%</th>
-                        <th onclick="sortTable(3)">Quality%</th>
-                        <th onclick="sortTable(4)">Cost Var%</th>
-                        <th onclick="sortTable(5)">Avg Lead Days</th>
-                        <th>AI Commentary</th>
-                    </tr>
-                </thead>
-                <tbody id="tableBody">
-                    <!-- Rendered by JS -->
-                </tbody>
-            </table>
-        </div>
-    </div>
+  <section class="panel">
+    <div class="panel-head"><h2>All suppliers</h2></div>
+    <div class="scroll"><table id="table">
+      <thead><tr><th data-s>Supplier</th><th data-s>Grade</th><th class="n" data-s>Score</th><th class="n" data-s>OTIF</th><th class="n wide" data-s>Quality</th><th class="n wide" data-s>Cost change</th><th class="n wide" data-s>Lead time</th><th class="wide">Comment</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
 
-    <div class="ai-narrative">
-        <h2><i data-lucide="sparkles" class="ai-icon"></i> AI Performance Narrative</h2>
-        <div class="card">
-            <div class="ai-text" id="ai-text">
-            </div>
-        </div>
-    </div>
-    
-    <script>
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'light');
-    const { esc } = CT;
-    const $ = (id) => document.getElementById(id);
-    const SAMPLE = window.CT_SAMPLE;
+  <section class="panel">
+    <div class="panel-head"><h2>Summary</h2></div>
+    <div class="panel-body prose" id="ai-text"></div>
+  </section>
+</main>
 
-    let chart = null;
+<script>
+const { esc, plural } = CT;
+const $ = (id) => document.getElementById(id);
+let m, chosen;
 
-    const loadData = () => CT.load('scorecard-data', (d) => d.suppliers?.[0]?.name && d.suppliers[0].otif !== undefined, show);
+const loadData = () => CT.load('scorecard-data', (d) => d.suppliers?.[0]?.name && d.suppliers[0].otif !== undefined, show);
+const grade = (r, word = '') => `<span class="grade ${r.grade}">${word}${r.grade}</span>`;
+const signed = (n) => `${n > 0 ? '+' : ''}${n.toFixed(1)}%`;
 
-    function show(live) {
-        const m = CT.scorecard((live || SAMPLE.scorecard).suppliers);
-        CT.showSource(!!live, live?.as_of || SAMPLE.AS_OF);
-        renderCards(m); renderTable(m.rows); renderChart(m.rows.slice(0, 5));
-        CT.summary($('ai-text'), live?.ai_narrative, summaryHtml(m));
-        lucide.createIcons();
-    }
+function show(live) {
+  m = CT.scorecard((live || CT_SAMPLE.scorecard).suppliers);
+  m.rows.sort((a, b) => a.score - b.score);
+  CT.showSource(!!live, live?.as_of || CT_SAMPLE.AS_OF);
+  $('line').textContent = m.atRisk.length ? `${m.atRisk.length} of ${m.total} suppliers ${m.atRisk.length === 1 ? 'is' : 'are'} at grade C or D` : 'No supplier is at grade C or D';
+  chosen = m.rows.some((r) => r.name === chosen) ? chosen : m.rows[0].name;
+  showDetail(); showRank();
 
-    function renderCards(m) {
-        const tone = (v) => v >= 80 ? 'kpi-color-green' : v >= 60 ? 'kpi-color-amber' : 'kpi-color-red';
-        const card = (label, icon, value, cls) => `
-            <div class="card kpi-card">
-                <div class="kpi-header"><span>${label}</span><i data-lucide="${icon}" class="kpi-icon"></i></div>
-                <div class="kpi-value ${cls}">${value}</div>
-            </div>`;
-        $('kpiGrid').innerHTML =
-            card('Total Suppliers', 'building-2', m.total, '') +
-            card('Avg OTIF', 'check-circle', m.avgOtif + '%', tone(m.avgOtif)) +
-            card('Avg Quality Score', 'shield-check', m.avgQuality + '%', tone(m.avgQuality)) +
-            card('Suppliers at Risk (grade C or D)', 'alert-triangle', m.atRisk.length, m.atRisk.length ? 'kpi-color-red' : 'kpi-color-green');
-    }
+  const figure = (label, value, note) => `<div><span class="small muted">${label}</span><b class="kpi-value">${value}</b><span class="small muted">${note}</span></div>`;
+  $('figs').innerHTML = figure('Suppliers', m.total, `${m.gradeA} at grade A`)
+    + figure('Average OTIF', m.avgOtif + '%', 'Delivered on time and in full')
+    + figure('Average quality', m.avgQuality + '%', 'Quality score of all suppliers')
+    + figure('At risk', m.atRisk.length, 'Suppliers at grade C or D');
 
-    function renderTable(rows) {
-        $('tableBody').innerHTML = rows.map((r) => {
-            const cost = parseFloat(r.costVar) || 0;
-            return `
-            <tr>
-                <td style="font-weight: 500;">${esc(r.name)}</td>
-                <td><span class="badge badge-${r.grade}" title="Score ${r.score.toFixed(1)}">${r.grade}</span></td>
-                <td>${r.parts.otif.toFixed(1)}</td><td>${r.parts.quality.toFixed(1)}</td>
-                <td class="${cost > 0 ? 'positive-val' : 'negative-val'}">${cost > 0 ? '+' : ''}${cost.toFixed(1)}</td>
-                <td>${r.lead.toFixed(1)}</td>
-                <td class="truncate" title="${esc(r.commentary)}">${esc(r.commentary)}</td>
-            </tr>`;
-        }).join('');
-    }
+  $('table').tBodies[0].innerHTML = m.rows.map((r) => {
+    const cost = parseFloat(r.costVar) || 0;
+    return `<tr><td>${esc(r.name)}</td><td>${grade(r)}</td><td class="n" data-v="${r.score}">${r.score.toFixed(1)}</td>
+      <td class="n" data-v="${r.parts.otif}">${r.parts.otif.toFixed(1)}%</td><td class="n wide" data-v="${r.parts.quality}">${r.parts.quality.toFixed(1)}%</td>
+      <td class="n wide" data-v="${cost}">${signed(cost)}</td><td class="n wide" data-v="${r.lead}">${r.lead.toFixed(1)} days</td><td class="wide comment">${esc(r.commentary)}</td></tr>`;
+  }).join('');
+  CT.sortable($('table'), 2);
 
-    function summaryHtml(m) {
-        const low = m.atRisk.map((r) => `<strong>${esc(r.name)} (grade ${r.grade})</strong> has OTIF of ${r.parts.otif.toFixed(1)}% and a quality score of ${r.parts.quality.toFixed(1)}%.`).join(' ');
-        return `<p>${m.gradeA} of ${m.total} suppliers are grade A. Average OTIF is ${m.avgOtif}% and average quality is ${m.avgQuality}%.</p>
-            <p>${low ? low + ' Recommended: raise a corrective action request and start qualifying a backup supplier.' : 'No supplier is below grade B.'}</p>`;
-    }
+  const low = m.atRisk.map((r) => `<b>${esc(r.name)} (grade ${r.grade})</b> has OTIF of ${r.parts.otif.toFixed(1)}% and a quality score of ${r.parts.quality.toFixed(1)}%.`).join(' ');
+  CT.summary($('ai-text'), live?.ai_narrative, `<p>${m.gradeA} of ${m.total} suppliers are grade A. Average OTIF is ${m.avgOtif}% and average quality is ${m.avgQuality}%.</p>
+    <p>${low ? low + ' Recommended: raise a corrective action request and start qualifying a backup supplier.' : 'No supplier is below grade B.'}</p>`);
+}
 
-    function renderChart(rows) {
-        if (chart) chart.destroy();
-        const colors = ['#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6'];
-        chart = new Chart($('radarChart').getContext('2d'), {
-            type: 'radar',
-            data: {
-                labels: ['OTIF', 'Quality', 'Cost', 'Lead Time'],
-                datasets: rows.map((r, i) => ({ label: r.name, data: Object.values(r.parts), borderColor: colors[i], backgroundColor: colors[i] + '1A', pointBackgroundColor: colors[i] }))
-            },
-            options: {
-                responsive: true, maintainAspectRatio: false,
-                scales: { r: { beginAtZero: true, max: 100, grid: { color: CT.css('--line') }, ticks: { display: false }, pointLabels: { color: CT.css('--muted'), font: { size: 12 } } } },
-                plugins: { legend: { position: 'bottom', labels: { color: CT.css('--muted'), boxWidth: 12, padding: 16 } } }
-            }
-        });
-    }
+function showRank() {
+  $('rank').innerHTML = CT.rank(m.rows.map((r) => ({ name: r.name, value: r.score, text: r.score.toFixed(1), end: grade(r, 'Grade '), tone: { C: 'mid', D: 'low' }[r.grade],
+    tag: 'button', attrs: `type="button" data-name="${esc(r.name)}" aria-pressed="${r.name === chosen}"` })), 100, [[55, 'C'], [70, 'B'], [85, 'A']]);
+}
 
-    function sortTable(col) { CT.sortTable('tableBody', col); }
-    function runAutomation() { CT.run($('btn-run'), 'run-scorecard', loadData); }
+// The weights are the ones in CT.scorecard(), so the four points add up to the score
+function showDetail() {
+  const r = m.rows.find((x) => x.name === chosen), cost = parseFloat(r.costVar) || 0;
+  const rows = [['otif', 'On time and in full', 'OTIF', 0.3], ['quality', 'Quality', '', 0.3],
+    ['cost', 'Cost', cost ? `${Math.abs(cost).toFixed(1)}% ${cost > 0 ? 'higher' : 'lower'}` : 'No change', 0.2], ['leadTime', 'Lead time', `${r.lead.toFixed(1)} days`, 0.2]];
+  const tone = { C: ['wait', 'mid'], D: ['act', ''] }[r.grade] || ['good', 'calm'];
+  $('detail').innerHTML = `${CT.st(tone[0], r === m.rows[0] ? 'Lowest score' : `Grade ${r.grade}`)}
+    <p class="big-n ${tone[1]}">${r.score.toFixed(1)}<span> of 100, grade ${r.grade}</span></p>
+    <h2 tabindex="-1">${esc(r.name)}</h2>
+    <table class="parts"><thead><tr><th>Measure</th><th>Against the average</th><th class="n">Result</th><th class="n">Points</th></tr></thead><tbody>${rows.map(([k, name, note, w]) => {
+      const avg = m.rows.reduce((t, x) => t + x.parts[k], 0) / m.total;
+      return `<tr><td>${name}<span class="small muted">${note}</span></td><td><span class="meter" role="img" aria-label="${r.parts[k].toFixed(1)}, the average is ${avg.toFixed(1)}"><i style="--v:${r.parts[k] / 100}"></i><u style="--avg:${avg / 100}"></u></span></td>
+        <td class="n">${r.parts[k].toFixed(1)}</td><td class="n">${(r.parts[k] * w).toFixed(1)} of ${w * 100}</td></tr>`;
+    }).join('')}</tbody></table>
+    <p class="small muted">The upright line is the average of all suppliers. ${esc(r.commentary)}</p>`;
+}
 
-    lucide.createIcons();
-    loadData();
+$('rank').onclick = (ev) => {
+  const name = ev.target.closest('[data-name]')?.dataset.name;
+  if (!name) return;
+  chosen = name;
+  showDetail();
+  document.querySelectorAll('#rank [data-name]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.name === name));
+  // On a narrow screen the details are above the list, so bring them into view
+  if (matchMedia('(max-width: 1120px)').matches) { $('detail').querySelector('h2').focus({ preventScroll: true }); $('detail').scrollIntoView(); }
+};
+$('btn-run').onclick = () => CT.run($('btn-run'), 'run-scorecard', loadData);
+loadData();
 </script>
 </body>
 </html>
-

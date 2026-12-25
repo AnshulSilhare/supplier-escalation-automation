@@ -34,7 +34,7 @@ window.getWebhookUrl = getWebhookUrl;
         return new Promise((resolve) => {
             const d = document.createElement('dialog');
             d.id = 'ct-token';
-            d.style.cssText = 'margin:auto;border:1px solid var(--line,#4b5563);border-radius:16px;padding:20px;width:min(360px,90vw);background:var(--surface,#111827);color:var(--ink,#f9fafb);font:14px/1.5 Geist,system-ui,sans-serif;';
+            d.style.cssText = 'margin:auto;border:1px solid var(--line,#4b5563);border-radius:16px;padding:20px;width:min(360px,90vw);background:var(--surface,#111827);color:var(--ink,#f9fafb);font:14px/1.5 "Google Sans",system-ui,sans-serif;';
             d.innerHTML = '<form method="dialog"><label for="ct-token-input" style="font-weight:600;">Approval token</label>' +
                 '<p style="margin:4px 0 12px;color:var(--muted,#d1d5db);">Only the owner of this project can run workflows or approve emails.</p>' +
                 '<input id="ct-token-input" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--muted,#6b7280);background:transparent;color:inherit;font:inherit;">' +
@@ -70,7 +70,7 @@ window.getWebhookUrl = getWebhookUrl;
             b.id = 'ct-demo-banner';
             b.setAttribute('role', 'status');
             b.style.cssText = 'position:sticky;top:0;z-index:40;background:var(--banner,#ffe6ad);color:var(--banner-ink,#3f2a00);' +
-                "padding:6px 16px;font:500 14px/20px Geist,'Segoe UI',system-ui,sans-serif;text-align:center;text-wrap:balance;";
+                "padding:6px 16px;font:500 14px/20px 'Google Sans',system-ui,'Segoe UI',sans-serif;text-align:center;text-wrap:balance;";
             b.textContent = 'Sample data, not live. Run, Approve and Decline send nothing.';
             document.body.insertBefore(b, document.body.firstChild);
         };

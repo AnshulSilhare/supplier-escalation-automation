@@ -8,48 +8,13 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g fill='%238A93A1'><rect x='11' y='1' width='6' height='5' rx='1.5'/><rect x='3' y='7.5' width='6' height='5' rx='1.5'/><rect x='11' y='7.5' width='6' height='5' rx='1.5'/><rect x='3' y='14' width='6' height='5' rx='1.5'/><rect x='11' y='14' width='6' height='5' rx='1.5'/></g><rect x='3' y='1' width='6' height='5' rx='1.5' fill='%232450B2'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/shared.css">
 <script src="config.js"></script>
 <script src="data/sample.js"></script>
 <script src="js/metrics.js"></script>
 <script src="js/ui.js"></script>
 <style>
-  /* First panel: the most urgent order on the left, stock left on every order on the right */
-  .now { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-  .urgent { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 32px; }
-  .big-n { margin: 20px 0 16px; color: var(--critical); font-size: 104px; line-height: 88px; font-weight: 600; letter-spacing: -0.045em; }
-  .big-n span { font-size: 28px; line-height: 32px; letter-spacing: -0.02em; }
-  .urgent h2 { font-size: 24px; line-height: 32px; letter-spacing: -0.02em; max-width: 24ch; }
-  .facts { display: grid; grid-template-columns: auto auto; gap: 8px 24px; margin: 20px 0 28px; font-size: 14px; line-height: 20px; }
-  .facts dt { color: var(--muted); }
-  .facts dd { font-weight: 500; }
-
-  .stock { padding: 32px 32px 24px; border-left: 1px solid var(--line); }
-  .stock > p { margin-top: 4px; }
-  .rows { position: relative; margin: 16px -12px 0; padding: 24px 0 0; list-style: none; }
-  .rows a, .axis { display: grid; grid-template-columns: 168px minmax(0, 1fr) 72px 96px; gap: 12px; align-items: center; padding: 0 12px; }
-  .rows a { position: relative; min-height: 32px; border-radius: 8px; color: inherit; font-size: 14px; line-height: 20px; text-decoration: none; transition: background-color 150ms var(--ease); }
-  .rows a:hover { background: var(--hover); }
-  .rows a > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-  .track { height: 12px; }
-  .track i { display: block; width: calc(var(--v) * 100%); min-width: 4px; height: 100%; border-radius: 2px 4px 4px 2px; background: var(--bar); }
-  .low .track i { background: var(--critical); }
-  .rows .n { white-space: nowrap; }
-  .low .n { color: var(--critical); font-weight: 600; }
-  .axis { position: absolute; inset: 0 0 4px; align-items: stretch; pointer-events: none; }
-  .axis span { grid-column: 2; position: relative; }
-  .axis em { position: absolute; left: calc(var(--at) * 100%); top: 0; bottom: 0; border-left: 1px dashed var(--muted); padding-left: 6px; color: var(--muted); font-size: 13px; font-style: normal; line-height: 20px; white-space: nowrap; }
-  .total { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-
-  /* Status of every dashboard */
-  .board { list-style: none; padding: 0 0 8px; }
-  .board a { display: grid; grid-template-columns: 144px 112px minmax(0, 1fr) 16px; gap: 16px; align-items: center; min-height: 48px; padding: 8px 24px; border-top: 1px solid var(--line); color: inherit; text-decoration: none; transition: background-color 150ms var(--ease); }
-  .board li:first-child a { border-top: 0; }
-  .board a:hover { background: var(--hover); }
-  .board b { font-weight: 500; }
-  .board .ico { color: var(--muted); }
-
   /* How it works: one line through four steps */
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding: 12px 24px 28px; list-style: none; }
   .steps li { position: relative; padding-top: 28px; }
@@ -59,38 +24,13 @@
   .steps li:last-child::after { background: var(--accent); }
   .steps p { margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 20px; }
 
-  @media (max-width: 1120px) {
-    .now { grid-template-columns: minmax(0, 1fr); }
-    .stock { border-left: 0; border-top: 1px solid var(--line); }
-  }
   @media (max-width: 760px) {
     .steps { grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .steps li { padding: 0 0 0 32px; }
     .steps li::before { left: 7px; right: auto; top: 0; bottom: -20px; border-top: 0; border-left: 2px solid var(--line2); }
     .steps li:last-child::before { display: none; }
-    .board a { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 24px; }
-    .board a > span:nth-of-type(2) { grid-column: 1 / -1; }
-    .board .ico { display: none; }
   }
-  @media (max-width: 600px) {
-    .urgent { padding: 20px 16px; }
-    .big-n { margin: 12px 0 8px; font-size: 64px; line-height: 60px; }
-    .big-n span { font-size: 22px; }
-    .urgent h2 { font-size: 20px; line-height: 28px; }
-    .facts { margin: 12px 0 20px; }
-    .urgent .row, .urgent .btn { width: 100%; }
-    .stock { padding: 20px 16px 16px; }
-    .rows { margin: 12px 0 0; }
-    .rows a, .axis { grid-template-columns: minmax(0, 1fr) 72px 84px; gap: 0 8px; padding: 0; }
-    .rows a { min-height: 48px; align-content: center; }
-    .rows a > b { grid-column: 1 / 3; justify-self: start; padding-right: 8px; background: var(--surface); }
-    .rows .track { grid-column: 1; grid-row: 2; height: 8px; }
-    .rows .n { grid-column: 2; grid-row: 2; }
-    .rows a > .st { grid-column: 3; grid-row: 1 / 3; }
-    .axis span { grid-column: 1; }
-    .board a { padding: 12px 16px; }
-    .steps { padding: 8px 16px 20px; }
-  }
+  @media (max-width: 600px) { .steps { padding: 8px 16px 20px; } }
 </style>
 </head>
 <body>
@@ -104,9 +44,9 @@
     <span id="ct-source"></span>
   </header>
 
-  <section class="panel now" aria-label="What needs attention now">
-    <div class="urgent" id="urgent"></div>
-    <div class="stock" id="stock"></div>
+  <section class="panel lead" aria-label="What needs attention now">
+    <div class="lead-text" id="urgent"></div>
+    <div class="lead-chart" id="stock"></div>
   </section>
 
   <section class="panel">
@@ -131,22 +71,18 @@
 </main>
 
 <script>
-const { esc } = CT;
+const { esc, plural } = CT;
 const $ = (id) => document.getElementById(id);
-const PARTS = ['escalation', 'freight', 'quality', 'contracts', 'spend', 'scorecard', 'fulfillment'];
 const link = (po) => `escalation.html#${encodeURIComponent(po.PO_Number)}`;
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 function show(live) {
   const d = live || CT_SAMPLE, asOf = live?.as_of || CT_SAMPLE.AS_OF;
   CT.showSource(!!live, asOf);
 
-  // The same functions as the other pages, so two pages cannot disagree
-  const pos = d.escalation.tracker.map((p) => CT.evaluatePO({ ...p }, asOf));
-  const e = CT.escalation(pos, d.escalation.unitCosts);
+  const { pos, e, board } = CT.overview(d, asOf);
   showUrgent(e, asOf);
   showStock(pos, e);
-  showBoard(d, e, asOf);
+  $('board').innerHTML = CT.board(board, 'text');
 }
 
 function showUrgent(e, asOf) {
@@ -160,7 +96,7 @@ function showUrgent(e, asOf) {
   const late = CT.daysLate(p, asOf);
   const got = p.Delivered_Qty > 0 ? `only ${p.Fill_Rate}% of the order` : 'nothing';
   $('urgent').innerHTML = `${CT.st('act', 'Most urgent order')}
-    ${p._runway === null ? '' : `<p class="big-n">${p._runway.toFixed(1)} <span>days of stock left</span></p>`}
+    ${p._runway === null ? '' : `<p class="big-n">${p._runway.toFixed(1)}<span> days of stock left</span></p>`}
     <h2>${esc(p.Supplier_Name)} has delivered ${got}${late > 0 ? `, ${plural(late, 'day', 'days')} after the due date` : ''}</h2>
     <dl class="facts">
       <dt>Order</dt><dd>PO ${esc(p.PO_Number)}, ${esc(p.SKU)}</dd>
@@ -175,32 +111,12 @@ function showStock(pos, e) {
   const rows = [...pos].sort((a, b) => (a._runway ?? 999) - (b._runway ?? 999)), max = Math.max(...rows.map((p) => p._runway || 0), 2);
   $('stock').innerHTML = `<h2>${plural(e.total, 'order', 'orders')} checked, ${e.pending} ${e.pending === 1 ? 'needs' : 'need'} a decision</h2>
     <p class="muted small">Days of stock left for the part on each order</p>
-    <ol class="rows"><li class="axis" aria-hidden="true"><span><em style="--at:${2 / max}">2-day limit</em></span></li>${rows.map((p) => `
-      <li><a href="${link(p)}"${p._criteria.runway ? ' class="low"' : ''} title="PO ${esc(p.PO_Number)}, ${esc(p.SKU)}">
-        <b>${esc(p.Supplier_Name)}</b><span class="track" aria-hidden="true"><i style="--v:${(p._runway || 0) / max}"></i></span>
-        <span class="n">${CT.stock(p)}</span>${CT.orderState(p, true)}</a></li>`).join('')}</ol>
+    ${CT.rank(rows.map((p) => ({ name: p.Supplier_Name, value: p._runway, text: CT.stock(p), end: CT.orderState(p, true), tone: p._criteria.runway ? 'low' : '',
+      tag: 'a', attrs: `href="${link(p)}" title="PO ${esc(p.PO_Number)}, ${esc(p.SKU)}"` })), max, [[2, '2-day limit']])}
     <p class="total small muted"><b style="color:var(--ink)">₹${(e.valueAtStake / 1e5).toFixed(2)}L</b> of goods not yet delivered on the ${plural(e.escalated, 'escalated order', 'escalated orders')}: ${e.approved} approved, ${e.pending} waiting${e.declined ? `, ${e.declined} declined` : ''}</p>`;
 }
 
-function showBoard(d, e, asOf) {
-  const f = CT.freight(d.freight.shipments), q = CT.quality(d.quality.incidents), c = CT.contracts(d.contracts.rows, asOf);
-  const s = CT.spend(d.spend), sc = CT.scorecard(d.scorecard.suppliers), o = CT.fulfillment(d.fulfillment);
-  const slow = [...f.carriers].sort((a, b) => b.delayed - a.delayed)[0];
-  // 2 = act now, 1 = watch, 0 = on track. The same rules as the status table on digest.html
-  const rows = [
-    ['escalation', 'Escalations', e.escalated ? 2 : 0, `${e.escalated} of ${e.total} orders escalated, ${e.pending} waiting for approval`],
-    ['freight', 'Freight', f.delayed ? 2 : 0, f.delayed ? `${f.delayed} of ${f.total} shipments delayed, ${slow.delayed} of them with ${slow.carrier}` : 'No shipment is delayed'],
-    ['quality', 'Quality', q.flagged.length ? 2 : 0, `${plural(q.open, 'open case', 'open cases')}${q.flagged.map((x) => `. ${x.name} has a ${x.rate}% reject rate, the limit is ${q.limit}%`).join('')}`],
-    ['contracts', 'Contracts', c.expiring30 ? 2 : c.soon.length ? 1 : 0, c.soon.length ? `${plural(c.soon.length, 'contract expires', 'contracts expire')} within 60 days, the first in ${plural(c.soon[0].days, 'day', 'days')}` : 'No contract expires within 60 days'],
-    ['scorecard', 'Scorecard', sc.atRisk.length ? 1 : 0, sc.atRisk.length ? `${sc.atRisk.length} of ${sc.total} suppliers at grade C or D: ${sc.atRisk.map((x) => x.name).join(', ')}` : 'No supplier at grade C or D'],
-    ['spend', 'Spend', s.variance > 0 ? 1 : 0, `${s.used}% of the budget used${s.variance > 0 ? `, ${CT.lakhs(s.variance)} over` : ''}`],
-    ['fulfillment', 'Fulfillment', o.perfectRate >= 90 ? 0 : 1, `${o.perfectRate}% perfect order rate, ${plural(o.pendingDispatch, 'order', 'orders')} not yet shipped`],
-  ].sort((a, b) => b[2] - a[2]);
-  const level = [['good', 'On track'], ['wait', 'Watch'], ['act', 'Act now']];
-  $('board').innerHTML = rows.map(([page, name, n, text]) => `<li><a href="${page}.html"><b>${name}</b>${CT.st(...level[n])}<span>${esc(text)}</span>${CT.icon('arrow')}</a></li>`).join('');
-}
-
-CT.load('digest-data', (d) => PARTS.every((k) => d[k]), show);
+CT.load('digest-data', (d) => CT.hasAll(d), show);
 </script>
 </body>
 </html>
