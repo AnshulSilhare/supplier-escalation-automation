@@ -103,7 +103,8 @@ async function run(wf, startName, world, input = {}) {
       return [list.map((it) => {
         const prompt = evalText(p.text, it); world.prompts.push(prompt);
         if (world.aiDown) return { json: { error: 'AI is down' } };
-        return p.hasOutputParser ? { json: { output: { supplier_email_body: 'AI draft for ' + it.json.PO_Number } } } : { json: { text: 'AI text' } };
+        if (n.name === 'Assess PO Risk') return { json: { text: 'AI draft for ' + (world.aiWrongOrder ? '99999999' : it.json.PO_Number) } };
+        return { json: { text: 'AI text' } };
       })];
     }
     if (type === 'merge') return [items];
@@ -153,6 +154,7 @@ async function run(wf, startName, world, input = {}) {
   check('Files', 'AI steps that retry on top of the Gemini step', [], nodes.filter((n) => n.short === 'chainLlm' && n.retryOnFail).map((n) => n.file));
   check('Files', 'Sheet steps without a column schema (n8n cannot add rows without it)', [], nodes.filter((n) => n.parameters.columns && !Array.isArray(n.parameters.columns.schema)).map((n) => `${n.file}: ${n.name}`));
   check('Files', 'Web addresses that n8n would change on import (same as the hidden ID)', [], nodes.filter((n) => n.short === 'webhook' && n.parameters.path === n.webhookId).map((n) => n.parameters.path));
+  check('Files', 'Format checks on AI replies (they fail when Gemini sends a reply in pieces)', [], nodes.filter((n) => n.short === 'outputParserStructured').map((n) => n.name));
   check('Files', 'Real email addresses', [], FILES.flatMap((f) => (text[f].match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/gi) || []).filter((m) => !m.endsWith('@example.com'))));
   check('Files', 'Code nodes with an old copy of metrics.js', [], nodes.filter((n) => n.short === 'code' && n.parameters.jsCode.includes('Shared calculations') && !n.parameters.jsCode.includes(metrics)).map((n) => `${n.file}: ${n.name}`));
   check('Files', 'As-of dates that differ from the demo', [], nodes.filter((n) => n.short === 'code' && /const AS_OF = /.test(n.parameters.jsCode) && !n.parameters.jsCode.includes(`const AS_OF = '${S.AS_OF}'`)).map((n) => n.file));
@@ -183,6 +185,10 @@ async function run(wf, startName, world, input = {}) {
   await run(wf[PO], 'Run Escalation Check', w2);
   check('AI is down', 'Orders waiting for approval', flaggedNos.length, w2.sheet.PO_Tracker.filter((r) => r.Approval_State === 'PENDING').length);
   check('AI is down', 'Standard email is used and names the order', true, flaggedNos.every((n) => row(n, w2).Drafted_Email.includes(`Purchase Order ${n}`) && row(n, w2).Drafted_Email.includes('Procurement Operations')));
+
+  const w3 = world({ aiWrongOrder: true });
+  await run(wf[PO], 'Run Escalation Check', w3);
+  check('AI writes about another order', 'Standard email is used', true, flaggedNos.every((n) => row(n, w3).Drafted_Email.includes(`Purchase Order ${n}`)));
 
   // ── Approval ──
   const AP = 'PO Automation - Approve Webhook', [a, b, c] = flaggedNos;
