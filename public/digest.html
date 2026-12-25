@@ -27,7 +27,7 @@
   .todo b { display: block; font-weight: 500; }
   .todo .ico { color: var(--muted); }
   /* Six figures beside it */
-  .six-figs.lead-chart { padding-top: 24px; }
+  .six-figs.lead-chart { padding-top: 24px; background: var(--band); }
   .six-figs { display: grid; grid-template: auto repeat(3, 1fr) / 1fr 1fr; align-items: center; gap: 8px 24px; }
   .six-figs h2 { grid-column: 1 / -1; }
   .six-figs b { display: block; font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.03em; }
@@ -72,12 +72,12 @@
   </section>
 
   <div class="cols">
-    <section class="panel">
-      <div class="panel-head"><h2>Summary</h2></div>
+    <section class="panel" data-fold="summary">
+      <div class="panel-head"><div><h2>Summary</h2><p class="small muted">One line for each area</p></div></div>
       <div class="panel-body prose" id="ai-summary"></div>
     </section>
-    <section class="panel">
-      <div class="panel-head"><h2>Status of each dashboard</h2></div>
+    <section class="panel" data-fold="status">
+      <div class="panel-head"><div><h2>Status of each dashboard</h2><p class="small muted">Which pages need action now</p></div></div>
       <ul class="board short" id="board"></ul>
     </section>
   </div>

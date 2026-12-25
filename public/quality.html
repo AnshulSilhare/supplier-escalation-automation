@@ -52,17 +52,17 @@
   <section class="panel figs four" id="figs" aria-label="Key figures"></section>
 
   <div class="cols">
-    <section class="panel">
-      <div class="panel-head"><h2>Root cause and next steps</h2></div>
+    <section class="panel" data-fold="cause">
+      <div class="panel-head"><div><h2>Root cause and next steps</h2><p class="small muted">For the supplier with the highest reject rate</p></div></div>
       <div class="panel-body prose" id="ai-text"></div>
     </section>
-    <section class="panel">
-      <div class="panel-head"><h2>Cases by defect type</h2></div>
+    <section class="panel" data-fold="types">
+      <div class="panel-head"><div><h2>Cases by defect type</h2><p class="small muted">How often each defect appears</p></div></div>
       <div class="panel-body"><ul class="bars" id="types" style="padding:0"></ul></div>
     </section>
   </div>
 
-  <section class="panel">
+  <section class="panel" data-fold="table">
     <div class="panel-head"><div><h2>All cases</h2><p class="small muted" id="table-note"></p></div></div>
     <div class="scroll"><table id="table">
       <thead><tr><th data-s>Case</th><th class="wide" data-s>Date</th><th class="wide" data-s>Supplier</th><th class="wide" data-s>SKU</th><th class="n wide" data-s>Received</th><th class="n wide" data-s>Rejected</th><th class="n" data-s>Reject rate</th><th class="wide" data-s>Defect</th><th class="wide" data-s>Severity</th><th data-s>Status</th><th class="wide">Analysis</th></tr></thead>

@@ -7,6 +7,9 @@ window.CT = window.CT || {};
   const root = document.documentElement;
   const savedTheme = () => { try { return localStorage.getItem('sc-theme'); } catch (_) { return null; } };
   root.dataset.theme = savedTheme() || 'light';
+  // Sidebar: full, or 'mini' with icons only. Set before the page is drawn, so it does not jump
+  const store = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (_) { return null; } };
+  root.dataset.side = store('ct-side') === 'mini' ? 'mini' : 'full';
   CT.toggleTheme = function () {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem('sc-theme', root.dataset.theme); } catch (_) { /* the choice lasts for this page only */ }
@@ -20,6 +23,8 @@ window.CT = window.CT || {};
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
     arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+    down: '<path d="m6 9.500 6 6 6-6"/>',
+    side: '<rect x="4" y="5" width="16" height="14" rx="2.500"/><path d="M9.500 5v14"/>',
     // one for each page
     index: '<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/>',
     escalation: '<path d="M12 4 3 19.5h18L12 4Z"/><path d="M12 10v4.5m0 2.4v.1"/>',
@@ -49,6 +54,7 @@ window.CT = window.CT || {};
       <nav class="nav" aria-label="Dashboards">
         <a class="brand" href="index.html"><svg viewBox="0 0 20 20" aria-hidden="true">${MARK}</svg><span>Control Tower</span></a>
         <div class="links" id="ct-links">${GROUPS.map(([title, pages]) => `<div class="group"><p>${title}</p>${pages.map(link).join('')}</div>`).join('')}</div>
+        <button class="icon-btn" id="ct-side" type="button"></button>
         <button class="icon-btn" id="ct-theme" type="button"></button>
         <div class="tabs">${tabs.map(link).join('')}<button id="ct-menu" type="button" aria-expanded="false" aria-controls="ct-links"${inSheet ? ' class="here"' : ''}>${CT.icon('menu')}<span>More</span></button></div>
       </nav>`);
@@ -59,11 +65,59 @@ window.CT = window.CT || {};
     };
     label();
     theme.onclick = () => { CT.toggleTheme(); label(); };
+    sidebar(nav);
     const open = (yes) => { nav.classList.toggle('open', yes); menu.setAttribute('aria-expanded', yes); };
     menu.onclick = () => open(!nav.classList.contains('open'));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); menu.focus(); } });
     document.addEventListener('click', (e) => { if (!e.target.closest('.links, #ct-menu')) open(false); });
   };
+
+  // The small sidebar opens over the page when the mouse rests on it. A click on an icon only changes the page:
+  // it stays small on the next page too, until the mouse has left it once.
+  const REST_MS = 450;
+  function sidebar(nav) {
+    const btn = document.getElementById('ct-side');
+    let timer, hold = false;
+    try { hold = sessionStorage.getItem('ct-nav-click') === 'yes'; sessionStorage.removeItem('ct-nav-click'); } catch (_) { /* it may open early */ }
+    const peek = (yes) => { clearTimeout(timer); nav.classList.toggle('peek', yes); };
+    const label = () => {
+      const mini = root.dataset.side === 'mini', text = mini ? 'Keep menu open' : 'Collapse menu';
+      btn.innerHTML = `${CT.icon('side')}<span>${text}</span>`; btn.title = text; btn.setAttribute('aria-expanded', !mini);
+    };
+    label();
+    btn.onclick = () => { root.dataset.side = root.dataset.side === 'mini' ? 'full' : 'mini'; store('ct-side', root.dataset.side); hold = true; peek(false); label(); };
+    nav.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !hold && root.dataset.side === 'mini') timer = setTimeout(() => peek(true), REST_MS); });
+    nav.addEventListener('pointerleave', () => { hold = false; peek(false); });
+    document.addEventListener('pointermove', (e) => { if (!nav.contains(e.target)) hold = false; });
+    nav.addEventListener('click', (e) => {
+      if (!e.target.closest('a')) return;
+      clearTimeout(timer);
+      try { sessionStorage.setItem('ct-nav-click', 'yes'); } catch (_) { /* see above */ }
+    });
+  }
+
+  // ── Sections that open and close. Any <section data-fold="name"> starts closed, and each visitor's choice is remembered ──
+  const FOLDS = 'ct-open';
+  const opened = () => { try { return JSON.parse(store(FOLDS)) || {}; } catch (_) { return {}; } };
+  CT.folds = function () {
+    const page = location.pathname.split('/').pop().replace('.html', '') || 'index';
+    document.querySelectorAll('[data-fold]').forEach((panel) => {
+      const head = panel.querySelector('.panel-head'), h2 = head.querySelector('h2'), key = `${page}.${panel.dataset.fold}`;
+      const body = document.createElement('div');
+      body.className = 'fold-body'; body.id = `fold-${panel.dataset.fold}`;
+      while (head.nextSibling) body.appendChild(head.nextSibling);
+      panel.appendChild(body);
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'fold-btn'; btn.setAttribute('aria-controls', body.id);
+      while (h2.firstChild) btn.appendChild(h2.firstChild);
+      h2.appendChild(btn);
+      head.insertAdjacentHTML('beforeend', `<i class="fold-mark" aria-hidden="true">${CT.icon('down')}</i>`);
+      const set = (yes) => { body.hidden = !yes; panel.classList.toggle('closed', !yes); btn.setAttribute('aria-expanded', yes); };
+      set(!!opened()[key]);
+      btn.onclick = () => { set(body.hidden); store(FOLDS, JSON.stringify({ ...opened(), [key]: !body.hidden })); };
+    });
+  };
+  document.addEventListener('DOMContentLoaded', () => CT.folds());
 
   // ── Words and marks for one purchase order, used by the overview and the escalations page ──
   CT.date = function (d) {

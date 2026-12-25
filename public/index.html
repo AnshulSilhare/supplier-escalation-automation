@@ -16,7 +16,7 @@
 <script src="js/ui.js"></script>
 <style>
   /* How it works: one line through four steps */
-  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding: 12px 24px 28px; list-style: none; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding: 24px 24px 28px; list-style: none; }
   .steps li { position: relative; padding-top: 28px; }
   .steps li::before { content: ''; position: absolute; left: 0; right: -24px; top: 7px; border-top: 2px solid var(--line2); }
   .steps li:last-child::before { right: 0; }
@@ -30,7 +30,7 @@
     .steps li::before { left: 7px; right: auto; top: 0; bottom: -20px; border-top: 0; border-left: 2px solid var(--line2); }
     .steps li:last-child::before { display: none; }
   }
-  @media (max-width: 600px) { .steps { padding: 8px 16px 20px; } }
+  @media (max-width: 600px) { .steps { padding: 20px 16px; } }
 </style>
 </head>
 <body>
@@ -54,8 +54,8 @@
     <ul class="tiles" id="board"></ul>
   </section>
 
-  <section class="panel">
-    <div class="panel-head"><h2>How an order gets escalated</h2><a class="small" href="https://github.com/AnshulSilhare/supplier-escalation-automation/tree/main/workflows">See the n8n workflow files</a></div>
+  <section class="panel" data-fold="how">
+    <div class="panel-head"><div><h2>How an order gets escalated</h2><p class="small muted">Read, check, draft, approve</p></div><a class="small" href="https://github.com/AnshulSilhare/supplier-escalation-automation/tree/main/workflows">See the n8n workflow files</a></div>
     <ol class="steps">
       <li><h3>Read</h3><p>An n8n workflow, set for 08:00 daily, reads the open orders from a Google Sheet.</p></li>
       <li><h3>Check</h3><p>Fixed rules, not AI, score each order on 6 checks.</p></li>

@@ -62,26 +62,26 @@
   <section class="panel figs four" id="figs" aria-label="Key figures"></section>
 
   <div class="cols">
-    <section class="panel">
+    <section class="panel" data-fold="cats">
       <div class="panel-head"><div><h2>Spend by category</h2><p class="small muted">In ₹L. A stronger colour is a higher amount</p></div></div>
       <div class="scroll"><table id="cats"><thead></thead><tbody></tbody></table></div>
     </section>
-    <section class="panel">
-      <div class="panel-head"><h2>Spend by supplier</h2></div>
+    <section class="panel" data-fold="suppliers">
+      <div class="panel-head"><div><h2>Spend by supplier</h2><p class="small muted">The largest suppliers and all others</p></div></div>
       <div class="panel-body"><ul class="bars" id="suppliers" style="padding:0"></ul></div>
     </section>
   </div>
 
   <div class="cols">
-    <section class="panel">
+    <section class="panel" data-fold="months">
       <div class="panel-head"><div><h2>Budget and actual</h2><p class="small muted">In ₹L</p></div></div>
       <div class="scroll"><table id="table">
         <thead><tr><th data-s aria-sort="ascending">Month</th><th class="n wide" data-s>Budget</th><th class="n wide" data-s>Actual</th><th class="n" data-s>Variance</th><th class="n" data-s>Variance %</th><th data-s>Status</th></tr></thead>
         <tbody id="table-body"></tbody>
       </table></div>
     </section>
-    <section class="panel">
-      <div class="panel-head"><h2>Summary</h2></div>
+    <section class="panel" data-fold="summary">
+      <div class="panel-head"><div><h2>Summary</h2><p class="small muted">What stands out in this period</p></div></div>
       <div class="panel-body prose" id="ai-text"></div>
     </section>
   </div>
