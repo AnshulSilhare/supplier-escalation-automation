@@ -6,7 +6,7 @@ Finds purchase orders that are about to cause a stockout and drafts the supplier
 
 > **The public demo uses sample data.** Every supplier, order and number in it is invented, and its buttons do not send or start anything. The automation is built in n8n. The workflow files are in this repo, but a full recorded run of the current version is not available yet.
 
-![Escalation console with sample data](docs/screenshots/escalation.png)
+![Escalations page with sample data: an order that fails 6 of 6 checks, next to its drafted email](docs/screenshots/escalation.png)
 
 ## The problem
 
@@ -64,7 +64,7 @@ Each criterion that is true adds 1 point.
 | A workflow stops | Sends an alert email |
 | Unknown order, or no supplier email | Refuses the approval and gives the reason |
 | n8n is asleep or offline | Dashboards show sample data with a banner |
-| Chart or icon library is blocked | Dashboards still show their numbers |
+| Outside sites are blocked, as in some offices | Dashboards still show their numbers. Only the font changes, because the pages use no outside library |
 
 The last two were tested in a browser. The AI, Gmail and approval cases were tested by running the workflow files in a small test runner with stand-ins for Sheets, Gmail and Gemini. All of them still need a full run in n8n.
 
@@ -72,7 +72,7 @@ The last two were tested in a browser. The AI, Gmail and approval cases were tes
 
 | | |
 |---|---|
-| **Works in the demo** | 8 dashboards and a home page. Every card is calculated from the rows under it. Approve and Decline change the page only |
+| **Works in the demo** | An overview and 8 dashboards. Every card is calculated from the rows under it. Approve and Decline change the page only |
 | **Sample** | All companies, orders, prices and dates, and the summaries on the pages |
 | **In the repo, not yet proven end to end** | 11 n8n workflows, including the approval email and the audit log |
 | **Known gaps** | The sheet is a fixed sample dataset, so the workflows check it against a fixed date. Anyone can read the dashboard data while n8n is running, so email addresses are hidden in it |
@@ -80,13 +80,15 @@ The last two were tested in a browser. The AI, Gmail and approval cases were tes
 
 ## Screens
 
+Each page starts with what needs action and keeps the detail below. All pages fit phone-size screens and have a light and a dark theme.
+
 | Daily digest | Quality |
 |---|---|
-| ![Daily digest](docs/screenshots/digest.png) | ![Quality tracker](docs/screenshots/quality.png) |
+| ![Daily digest: six actions for today, most urgent first](docs/screenshots/digest.png) | ![Quality page: one supplier is above the 5% reject limit](docs/screenshots/quality.png) |
 
 | Spend | n8n canvas (earlier version) |
 |---|---|
-| ![Spend tracker](docs/screenshots/spend.png) | ![Earlier n8n canvas](docs/screenshots/n8n_workflow_canvas.png) |
+| ![Spend page: budget and actual for each month](docs/screenshots/spend.png) | ![Earlier n8n canvas](docs/screenshots/n8n_workflow_canvas.png) |
 
 ## How to run it
 
@@ -97,7 +99,7 @@ python -m http.server 8000
 ```
 
 - Pages: http://localhost:8000/public/index.html
-- Card tests: http://localhost:8000/tests/cards.test.html (compares each card with its rows)
+- Card tests: http://localhost:8000/tests/cards.test.html (compares each card and the overview with the rows)
 - Workflow tests: http://localhost:8000/tests/workflows.test.html (runs the n8n files without n8n)
 
 **Automation.** You need n8n, a Google Sheet, Gmail and a Gemini API key.
@@ -115,7 +117,8 @@ python -m http.server 8000
 |---|---|
 | `public/data/sample.js` | All sample rows and the one "as of" date |
 | `public/js/metrics.js` | Every calculation, shared by all pages |
-| `public/js/ui.js` | Data loading, messages and the Run button |
+| `public/js/ui.js` | Navigation, theme, data loading, bars, messages and the Run button |
+| `public/css/shared.css` | The shared design of all 9 pages |
 | `workflows/` | 11 n8n workflow files |
 | `tests/` | Card tests and workflow tests |
 

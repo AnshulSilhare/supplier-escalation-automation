@@ -152,7 +152,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* Written summaries */
 .prose { max-width: 76ch; font-size: 14px; line-height: 22px; }
-.prose p, .prose li, .figs span, .small { text-wrap: pretty; }
+.prose p, .prose li, .prose dd, .figs span, .small { text-wrap: pretty; }
 .prose p + p, .prose p + ol, .prose ol + p, .prose dl + p { margin-top: 12px; }
 .prose b, .prose strong { font-weight: 600; }
 .prose ol { padding-left: 20px; }

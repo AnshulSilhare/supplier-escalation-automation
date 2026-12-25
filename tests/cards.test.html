@@ -31,7 +31,7 @@ const count = (list, f) => list.filter(f).length;
 const pos = S.escalation.tracker.map((p) => {
   const lowStock = p.Inventory_Days < 2, noAsn = p.ASN_Status === 'Pending', late = days(p.Expected_Date) < 0 && p.Delivered_Qty < p.Qty;
   const score = [late, noAsn, lowStock, p.Supplier_OTD < 85, p.Delivered_Qty / p.Qty < 0.9, p.Material_Criticality === 'High'].filter(Boolean).length;
-  return { ...p, late, lowStock, escalate: score >= 4 || (lowStock && noAsn) };
+  return { ...p, score, late, lowStock, escalate: score >= 4 || (lowStock && noAsn) };
 });
 const escalated = pos.filter((p) => p.escalate);
 const stake = add(escalated, (p) => (p.Qty - p.Delivered_Qty) * S.escalation.unitCosts[p.SKU]);
@@ -98,10 +98,41 @@ async function test(page, [selector, ...cards]) {
   frame.remove();
 }
 
+// The overview has no cards and no Run button, so it has its own checks. It shows one figure from every dashboard.
+async function testOverview() {
+  const frame = document.createElement('iframe');
+  frame.src = '../public/index.html';
+  document.body.appendChild(frame);
+  await new Promise((r) => { frame.onload = r; });
+  const doc = frame.contentDocument, text = (sel) => doc.querySelector(sel)?.textContent.trim() ?? 'missing';
+  const same = (name, want, got) => check('index', name, want, got);
+  const starts = (name, page, want) => same(name, want, text(`#board a[href="${page}.html"] > span:last-of-type`).slice(0, want.length));
+
+  const waiting = escalated.filter((p) => !/approved|sent|declined/i.test(`${p.Approval_State || ''} ${p.Last_Action || ''}`));
+  const first = [...waiting].sort((a, b) => b.score - a.score || a.Inventory_Days - b.Inventory_Days)[0];
+  same('Orders checked', `${pos.length} orders checked, ${waiting.length} need a decision`, text('#stock h2'));
+  same('Most urgent order', `PO ${first.PO_Number}, ${first.SKU}`, text('#urgent .facts dd'));
+  same('Its days of stock', `${first.Inventory_Days.toFixed(1)} days of stock left`, text('#urgent .big-n'));
+  same('Days of stock, lowest first', pos.map((p) => p.Inventory_Days).sort((a, b) => a - b).map((n) => `${n.toFixed(1)} days`).join(', '), [...doc.querySelectorAll('#stock .rank .n')].map((e) => e.textContent.trim()).join(', '));
+  same('Value at stake', `₹${(stake / 1e5).toFixed(2)}L`, text('#stock .total b'));
+
+  const soon = count(con, (c) => days(c.end) >= 0 && days(c.end) <= 60);
+  starts('Escalations', 'escalation', `${escalated.length} of ${pos.length} orders escalated, ${waiting.length} waiting for approval`);
+  starts('Freight', 'freight', `${delayed} of ${ship.length} shipments delayed`);
+  starts('Quality', 'quality', `${openCases} open cases`);
+  starts('Contracts', 'contracts', `${soon} contracts expire within 60 days`);
+  starts('Scorecard', 'scorecard', `${count(sup, (s) => score(s) < 70)} of ${sup.length} suppliers at grade C or D`);
+  starts('Spend', 'spend', `${r1((spent / budget) * 100)}% of the budget used, ₹${(spent - budget).toFixed(1)}L over`);
+  starts('Fulfillment', 'fulfillment', `${r1((perfect / arrived) * 100)}% perfect order rate, ${placed - shipped} orders not yet shipped`);
+  same('Sample banner', 'shown', doc.getElementById('ct-demo-banner') ? 'shown' : 'missing');
+  frame.remove();
+}
+
 (async () => {
   for (const page in PAGES) {
     try { await test(page, PAGES[page]); } catch (e) { check(page, 'Page opens', 'no error', String(e)); }
   }
+  try { await testOverview(); } catch (e) { check('index', 'Page opens', 'no error', String(e)); }
   document.getElementById('result').textContent = failed ? `${failed} of ${total} checks FAILED` : `All ${total} checks passed`;
 })();
 </script>
