@@ -66,7 +66,7 @@ Each criterion that is true adds 1 point.
 | n8n is asleep or offline | Dashboards show sample data with a banner |
 | Outside sites are blocked, as in some offices | Dashboards still show their numbers. Only the font changes, because the pages use no outside library |
 
-The last two were tested in a browser. The AI, Gmail and approval cases were tested by running the workflow files in a small test runner with stand-ins for Sheets, Gmail and Gemini. On 25 December 2026 the main flow also ran in real n8n with dummy data. Four late orders waited for approval, two were approved and two declined. Approving the same order twice was blocked, an unknown order was refused, and requests without the right token were refused. In that run two of the four AI replies failed a format check, so the standard email was used. That check has since been removed.
+The last two were tested in a browser. The AI, Gmail and approval cases were tested by running the workflow files in a small test runner with stand-ins for Sheets, Gmail and Gemini. On 25 December 2026 the main flow also ran in real n8n with dummy data. Four late orders waited for approval, two were approved and two declined. Approving the same order twice was blocked, an unknown order was refused, and requests without the right token were refused. In that run two of the four AI replies failed a format check, so the standard email was used. That check was removed. In the next run Gemini wrote both emails, all 8 checked orders were logged and the recap email arrived. The alert email for a stopped workflow has not been tested in real n8n.
 
 ## What is real, sample and not built
 
