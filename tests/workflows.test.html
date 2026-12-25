@@ -87,6 +87,7 @@ async function run(wf, startName, world, input = {}) {
         const rows = f ? t.filter((r) => String(r[f.lookupColumn]) === String(evalText(f.lookupValue, list[0]))) : t;
         return [rows.length ? rows.map((r) => ({ json: clone(r) })) : n.alwaysOutputData ? [{ json: {} }] : []];
       }
+      if (p.operation === 'append' && !Array.isArray(p.columns.schema)) throw new Error(`${n.name}: Could not get parameter columns.schema`);   // n8n stops here too
       return [list.map((it) => {
         const v = values(n, it);
         if (p.operation === 'append') t.push(clone(v));
@@ -150,6 +151,7 @@ async function run(wf, startName, world, input = {}) {
   check('Files', 'AI steps on another model', [], nodes.filter((n) => n.short === 'lmChatGoogleGemini' && (n.parameters.modelName !== 'models/gemini-3.5-flash-lite' || Object.keys(n.parameters.options).length)).map((n) => n.file));
   check('Files', 'AI steps', 9, nodes.filter((n) => n.short === 'chainLlm').length);
   check('Files', 'AI steps that retry on top of the Gemini step', [], nodes.filter((n) => n.short === 'chainLlm' && n.retryOnFail).map((n) => n.file));
+  check('Files', 'Sheet steps without a column schema (n8n cannot add rows without it)', [], nodes.filter((n) => n.parameters.columns && !Array.isArray(n.parameters.columns.schema)).map((n) => `${n.file}: ${n.name}`));
   check('Files', 'Real email addresses', [], FILES.flatMap((f) => (text[f].match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/gi) || []).filter((m) => !m.endsWith('@example.com'))));
   check('Files', 'Code nodes with an old copy of metrics.js', [], nodes.filter((n) => n.short === 'code' && n.parameters.jsCode.includes('Shared calculations') && !n.parameters.jsCode.includes(metrics)).map((n) => `${n.file}: ${n.name}`));
   check('Files', 'As-of dates that differ from the demo', [], nodes.filter((n) => n.short === 'code' && /const AS_OF = /.test(n.parameters.jsCode) && !n.parameters.jsCode.includes(`const AS_OF = '${S.AS_OF}'`)).map((n) => n.file));

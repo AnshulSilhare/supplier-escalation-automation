@@ -168,7 +168,8 @@
             "PO_Number"
           ],
           "attemptToConvertTypes": false,
-          "convertFieldsToString": false
+          "convertFieldsToString": false,
+          "schema": []
         },
         "options": {}
       },
@@ -236,7 +237,8 @@
           },
           "matchingColumns": [],
           "attemptToConvertTypes": false,
-          "convertFieldsToString": false
+          "convertFieldsToString": false,
+          "schema": []
         },
         "options": {}
       },
