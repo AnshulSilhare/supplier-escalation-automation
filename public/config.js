@@ -16,10 +16,6 @@ function getWebhookUrl(endpoint) {
     return `${N8N_BASE_URL}/${clean}${sep}t=${Date.now()}`;
 }
 
-// If the icon or chart library is blocked (some office networks do this), the page still shows its numbers.
-window.lucide = window.lucide || { createIcons() {} };
-window.Chart = window.Chart || class { static defaults = {}; destroy() {} };
-
 window.N8N_BASE_URL = N8N_BASE_URL;
 window.getWebhookUrl = getWebhookUrl;
 
@@ -34,13 +30,13 @@ window.getWebhookUrl = getWebhookUrl;
         return new Promise((resolve) => {
             const d = document.createElement('dialog');
             d.id = 'ct-token';
-            d.style.cssText = 'margin:auto;border:1px solid #4b5563;border-radius:12px;padding:20px;width:min(360px,90vw);background:#111827;color:#f9fafb;font:14px/1.5 system-ui,sans-serif;';
+            d.style.cssText = 'margin:auto;border:1px solid var(--line,#4b5563);border-radius:16px;padding:20px;width:min(360px,90vw);background:var(--surface,#111827);color:var(--ink,#f9fafb);font:14px/1.5 "Google Sans",system-ui,sans-serif;';
             d.innerHTML = '<form method="dialog"><label for="ct-token-input" style="font-weight:600;">Approval token</label>' +
-                '<p style="margin:4px 0 12px;color:#d1d5db;">Only the owner of this project can run workflows or approve emails.</p>' +
-                '<input id="ct-token-input" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #6b7280;background:#1f2937;color:#f9fafb;font:inherit;">' +
+                '<p style="margin:4px 0 12px;color:var(--muted,#d1d5db);">Only the owner of this project can run workflows or approve emails.</p>' +
+                '<input id="ct-token-input" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--muted,#6b7280);background:transparent;color:inherit;font:inherit;">' +
                 '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">' +
-                '<button type="button" id="ct-token-cancel" style="padding:8px 14px;border-radius:8px;border:1px solid #6b7280;background:none;color:inherit;font:inherit;cursor:pointer;">Cancel</button>' +
-                '<button value="ok" style="padding:8px 14px;border-radius:8px;border:0;background:#2563eb;color:#fff;font:inherit;font-weight:600;cursor:pointer;">Continue</button></div></form>';
+                '<button type="button" id="ct-token-cancel" style="padding:8px 14px;border-radius:8px;border:1px solid var(--muted,#6b7280);background:none;color:inherit;font:inherit;cursor:pointer;">Cancel</button>' +
+                '<button value="ok" style="padding:8px 14px;border-radius:8px;border:0;background:#2450b2;color:#fff;font:inherit;font-weight:600;cursor:pointer;">Continue</button></div></form>';
             document.body.appendChild(d);
             d.querySelector('#ct-token-cancel').onclick = () => d.close('');
             d.addEventListener('close', () => {
@@ -69,10 +65,9 @@ window.getWebhookUrl = getWebhookUrl;
             const b = document.createElement('div');
             b.id = 'ct-demo-banner';
             b.setAttribute('role', 'status');
-            b.style.cssText = 'position:sticky;top:0;z-index:99999;background:#7c4a03;color:#fff8e1;' +
-                'padding:8px 14px;font:600 13px/1.4 system-ui,sans-serif;text-align:center;' +
-                'border-bottom:1px solid #f5b942;';
-            b.textContent = 'SAMPLE DATA: the figures on this page are sample data, not live. Buttons such as Run and Approve do not send or start anything.';
+            b.style.cssText = 'position:sticky;top:0;z-index:40;background:var(--banner,#ffe6ad);color:var(--banner-ink,#3f2a00);' +
+                "padding:6px 16px;font:500 14px/20px 'Google Sans',system-ui,'Segoe UI',sans-serif;text-align:center;text-wrap:balance;";
+            b.textContent = 'Sample data, not live. Run, Approve and Decline send nothing.';
             document.body.insertBefore(b, document.body.firstChild);
         };
         if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
