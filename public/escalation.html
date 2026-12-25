@@ -505,13 +505,14 @@
     return `<li>${content}</li>`;
   }
 
-  // The workflow asks Gemini for one brief in each run: the order with the most failed checks, then the least stock.
+  // The workflow asks Gemini for one brief in each run. It skips orders that wait for approval or were decided in the
+  // last 72 hours, then takes the most failed checks, then the least stock.
   // The sheet keeps only the supplier's name, so the order is read from the text, or is that supplier's order most at risk.
   let briefPO = null;
   function renderBriefAbout() {
     const p = briefPO, same = p && String(p.PO_Number) === current;
     $('brief-about').innerHTML = !hasBrief ? '<p class="muted">No brief has been written yet.</p>'
-      : `<p><b>${esc(primarySupplier)}${p ? `, PO ${esc(p.PO_Number)}` : ''}</b><br><span class="muted">Each run writes one brief, for the order most at risk. It does not change with the order you choose above.</span></p>
+      : `<p><b>${esc(primarySupplier)}${p ? `, PO ${esc(p.PO_Number)}` : ''}</b><br><span class="muted">Each run writes one brief, for the worst order that is not already waiting or recently decided. It does not change with the order you choose above.</span></p>
         ${p && !same ? `<button class="btn" type="button" data-act="pick" data-po="${esc(p.PO_Number)}">Show this order</button>` : ''}`;
   }
   const pairs = (html) => html.replace(/<li>(?:<b>)?([^:<]{2,40}):(?:<\/b>)?\s+(.+?)<\/li>/g, '<li class="pair"><span>$1</span><b>$2</b></li>');
