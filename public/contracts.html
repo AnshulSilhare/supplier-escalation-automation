@@ -20,6 +20,10 @@
   #table th:first-child, #table td:first-child { padding-left: 24px; }
   #table th:last-child, #table td:last-child { padding-left: 20px; padding-right: 24px; }
   @media (max-width: 600px) { #table td { white-space: normal; } #table th:nth-child(2), #table td:nth-child(2) { padding-left: 16px; } #table th:last-child, #table td:last-child { padding-left: 12px; padding-right: 16px; } }
+  /* Narrower screens drop the least important columns first, so the status is never off the edge */
+  @media (max-width: 1439px) { #table :is(th, td):nth-child(1), #table :is(th, td):nth-child(4) { display: none; } }
+  @media (max-width: 1120px) { #table :is(th, td):nth-child(8) { display: none; } }
+  @media (max-width: 900px) { #table :is(th, td):nth-child(3), #table :is(th, td):nth-child(6), #table :is(th, td):nth-child(7) { display: none; } }
 </style>
 </head>
 <body>

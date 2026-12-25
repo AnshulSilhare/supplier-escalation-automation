@@ -20,31 +20,49 @@ window.CT = window.CT || {};
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
     arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+    // one for each page
+    index: '<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/>',
+    escalation: '<path d="M12 4 3 19.5h18L12 4Z"/><path d="M12 10v4.5m0 2.4v.1"/>',
+    digest: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="m7.5 9 1.2 1.2L11 8m2.5 1.5h3m-9 6 1.2 1.2 2.3-2.2m2.5 1h3"/>',
+    scorecard: '<path d="M12 4l2.4 5 5.6.7-4.100 3.800 1.100 5.500L12 16.300 7 19l1.100-5.500L4 9.700 9.600 9 12 4Z"/>',
+    quality: '<path d="M12 3.500 5 6v5.500c0 4.300 2.900 7.300 7 9 4.100-1.700 7-4.700 7-9V6l-7-2.500Z"/><path d="m9 12 2.200 2.200L15.200 10"/>',
+    contracts: '<path d="M6 3.500h8l4 4V20.500H6z"/><path d="M14 3.500v4h4M9 12h6m-6 4h4"/>',
+    freight: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7.500" cy="17.500" r="1.800"/><circle cx="17" cy="17.500" r="1.800"/>',
+    fulfillment: '<path d="m12 3.500 8 4v9l-8 4-8-4v-9l8-4Z"/><path d="m4 7.500 8 4 8-4M12 11.500v9"/>',
+    spend: '<path d="M7 5h10M7 9h10M7 5h3.500a4 4 0 0 1 0 8H7l7 6.500"/>',
   };
   CT.icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
   // ── Navigation, the same on every page. Call it first inside <body> ──
-  const PAGES = [['index', 'Overview'], ['escalation', 'Escalations'], ['digest', 'Daily digest'], ['scorecard', 'Scorecard'], ['quality', 'Quality'],
-    ['contracts', 'Contracts'], ['freight', 'Freight'], ['fulfillment', 'Fulfillment'], ['spend', 'Spend']];
+  // One list of links: a sidebar on a desktop, a narrow rail on a tablet, a sheet behind "More" on a phone.
+  // On a phone the three pages used most also sit in a bar at the bottom.
+  const GROUPS = [
+    ['Today', [['index', 'Overview'], ['escalation', 'Escalations'], ['digest', 'Daily digest', 'Digest']]],
+    ['Suppliers', [['scorecard', 'Scorecard'], ['quality', 'Quality'], ['contracts', 'Contracts']]],
+    ['Operations', [['freight', 'Freight'], ['fulfillment', 'Fulfillment'], ['spend', 'Spend']]],
+  ];
   const MARK = [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${i % 2 ? 11 : 3}" y="${1 + (i >> 1) * 6.5}" width="6" height="5" rx="1.5" fill="${i ? 'var(--bar)' : 'var(--accent)'}"/>`).join('');
   CT.nav = function (current) {
+    const link = ([p, name, short]) => `<a href="${p}.html"${p === current ? ' aria-current="page"' : ''}>${CT.icon(p)}<span>${short ? `<span class="full">${name}</span><span class="brief-name">${short}</span>` : name}</span></a>`;
+    const tabs = GROUPS[0][1], inSheet = !tabs.some(([p]) => p === current);
     document.body.insertAdjacentHTML('afterbegin', `<a class="skip" href="#main">Skip to the content</a>
-      <nav class="nav" aria-label="Dashboards"><div class="wrap">
-        <a class="brand" href="index.html"><svg viewBox="0 0 20 20" aria-hidden="true">${MARK}</svg>Control Tower</a>
-        <div class="links" id="ct-links">${PAGES.map(([p, name]) => `<a href="${p}.html"${p === current ? ' aria-current="page"' : ''}>${name}</a>`).join('')}</div>
+      <nav class="nav" aria-label="Dashboards">
+        <a class="brand" href="index.html"><svg viewBox="0 0 20 20" aria-hidden="true">${MARK}</svg><span>Control Tower</span></a>
+        <div class="links" id="ct-links">${GROUPS.map(([title, pages]) => `<div class="group"><p>${title}</p>${pages.map(link).join('')}</div>`).join('')}</div>
         <button class="icon-btn" id="ct-theme" type="button"></button>
-        <button class="icon-btn" id="ct-menu" type="button" aria-expanded="false" aria-controls="ct-links">${CT.icon('menu')}Menu</button>
-      </div></nav>`);
+        <div class="tabs">${tabs.map(link).join('')}<button id="ct-menu" type="button" aria-expanded="false" aria-controls="ct-links"${inSheet ? ' class="here"' : ''}>${CT.icon('menu')}<span>More</span></button></div>
+      </nav>`);
     const theme = document.getElementById('ct-theme'), menu = document.getElementById('ct-menu'), nav = document.querySelector('.nav');
     const label = () => {
       const dark = root.dataset.theme === 'dark', text = `Switch to the ${dark ? 'light' : 'dark'} theme`;
-      theme.innerHTML = CT.icon(dark ? 'sun' : 'moon'); theme.title = text; theme.setAttribute('aria-label', text);
+      theme.innerHTML = `${CT.icon(dark ? 'sun' : 'moon')}<span>${dark ? 'Light' : 'Dark'} theme</span>`; theme.title = text; theme.setAttribute('aria-label', text);
     };
     label();
     theme.onclick = () => { CT.toggleTheme(); label(); };
     const open = (yes) => { nav.classList.toggle('open', yes); menu.setAttribute('aria-expanded', yes); };
     menu.onclick = () => open(!nav.classList.contains('open'));
-    nav.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); menu.focus(); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); menu.focus(); } });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.links, #ct-menu')) open(false); });
   };
 
   // ── Words and marks for one purchase order, used by the overview and the escalations page ──
@@ -93,6 +111,9 @@ window.CT = window.CT || {};
   };
   const LEVEL = [['good', 'On track'], ['wait', 'Watch'], ['act', 'Act now']];
   CT.board = (rows, words) => rows.map((r) => `<li><a href="${r.page}.html"><b>${r.name}</b>${CT.st(...LEVEL[r.level])}<span>${CT.esc(r[words])}</span>${CT.icon('arrow')}</a></li>`).join('');
+
+  // The same rows as tiles, with an icon and the first figure of the sentence made large
+  CT.tiles = (rows) => rows.map((r) => `<li><a class="${LEVEL[r.level][0]}" href="${r.page}.html"><i class="chip">${CT.icon(r.page)}</i><b>${r.name}</b>${CT.st(...LEVEL[r.level])}<span>${CT.esc(r.text).replace(/^[\d.]+%?/, '<strong>$&</strong>')}</span></a></li>`).join('');
 
   // ── Ranked bars drawn with CSS, so they need no chart library ──
   // rows: { name, value, text, end, tone: '' | 'mid' | 'low', tag, attrs, before }. limits: [[value, label], ...]

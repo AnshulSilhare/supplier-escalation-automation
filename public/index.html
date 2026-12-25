@@ -49,9 +49,9 @@
     <div class="lead-chart" id="stock"></div>
   </section>
 
-  <section class="panel">
-    <div class="panel-head"><h2>Where to look next</h2><span class="small muted">Most urgent dashboard first</span></div>
-    <ul class="board" id="board"></ul>
+  <section aria-labelledby="next-title">
+    <div class="between"><h2 id="next-title">Where to look next</h2><span class="small muted">Most urgent dashboard first</span></div>
+    <ul class="tiles" id="board"></ul>
   </section>
 
   <section class="panel">
@@ -82,7 +82,7 @@ function show(live) {
   const { pos, e, board } = CT.overview(d, asOf);
   showUrgent(e, asOf);
   showStock(pos, e);
-  $('board').innerHTML = CT.board(board, 'text');
+  $('board').innerHTML = CT.tiles(board);
 }
 
 function showUrgent(e, asOf) {

@@ -42,7 +42,7 @@
   .mail dd { overflow-wrap: anywhere; }
   .mail pre { padding: 16px; font: inherit; font-size: 14px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
   /* Stays in view while the draft is being read */
-  .decide { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; margin: auto -28px 0; padding: 16px 28px; border-top: 1px solid var(--line); border-radius: 0 0 13px 0; background: var(--surface); }
+  .decide { position: sticky; bottom: var(--bar-h); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; margin: auto -28px 0; padding: 16px 28px; border-top: 1px solid var(--line); border-radius: 0 0 13px 0; background: var(--surface); }
 
   .ledger tbody tr { cursor: pointer; transition: background-color 150ms var(--ease); }
   .ledger tbody tr:hover { background: var(--hover); }
@@ -77,18 +77,19 @@
     .two { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     .desk { grid-template-columns: 240px minmax(0, 1fr); }
     .queue .six { display: none; }
+    .pick span.line { flex-wrap: wrap; gap: 0 8px; }
   }
   @media (max-width: 760px) {
     .desk { grid-template-columns: minmax(0, 1fr); }
-    .queue { padding: 12px 8px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
-    .queue h2:not(:first-child) { padding-top: 12px; }
+    /* The orders become one row to swipe, so the decision itself is on the first screen */
+    .queue { position: relative; display: flex; gap: 8px; padding: 12px 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .queue h2, .queue h2:not(:first-child) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+    .queue .pick { flex: 0 0 216px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; scroll-snap-align: start; }
+    .queue .pick[aria-current] { border-color: var(--accent); }
     .decide { border-radius: 0 0 13px 13px; }
     .brief, .flow { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 600px) {
-    .queue h2 { padding-bottom: 4px; }
-    .pick { padding: 8px; margin-bottom: 0; }
-    .queue h2, .queue p { padding-left: 8px; }
     .case { padding: 16px 16px 0; }
     .case-top h2 { font-size: 20px; line-height: 28px; }
     .two { margin: 16px 0; }
@@ -109,6 +110,10 @@
     #risk-brief, #risk-brief * { visibility: visible; }
     #risk-brief { position: absolute; left: 0; top: 0; width: 100%; border: 0; color: #111; }
   }
+  /* Narrower screens drop the least important columns first, so the status is never off the edge */
+  @media (max-width: 1479px) { .ledger :is(th, td):nth-child(3), .ledger .six { display: none; } }
+  @media (max-width: 1120px) { .ledger :is(th, td):nth-child(9), .ledger :is(th, td):nth-child(12) { display: none; } }
+  @media (max-width: 900px) { .ledger :is(th, td):nth-child(4), .ledger :is(th, td):nth-child(5), .ledger :is(th, td):nth-child(7), .ledger :is(th, td):nth-child(8) { display: none; } }
 </style>
 </head>
 <body>
@@ -520,6 +525,9 @@
       <b>${esc(p.Supplier_Name)}</b><span class="line"><span>${CT.stock(p)} of stock</span>${approvalState(p) === 'PENDING' ? `<span>${CT.six(p)}${p.risk_score} of 6</span>` : CT.orderState(p)}</span></button>`;
     $('queue').innerHTML = `<h2>Waiting for approval (${m.pending})</h2>${m.pendingRows.map(item).join('') || '<p class="small muted">Nothing is waiting</p>'}
       <h2>Decided (${decided.length})</h2>${decided.map(item).join('') || '<p class="small muted">No decision yet</p>'}`;
+    // On a phone the orders are a row to swipe: bring the chosen one into view
+    const on = $('queue').querySelector('[aria-current]');
+    if (on) $('queue').scrollLeft = on.offsetLeft - 16;
   }
 
   // The 6 checks of one order in words: [check, this order, what it should be, failed]

@@ -17,6 +17,8 @@
 <style>
   #table td { white-space: nowrap; }
   @media (max-width: 600px) { #table th, #table td { padding-left: 8px; padding-right: 8px; } #table th:first-child, #table td:first-child { padding-left: 16px; } #table th:last-child, #table td:last-child { padding-right: 16px; } }
+  /* Narrower screens drop the least important columns first, so the status is never off the edge */
+  @media (max-width: 900px) { #table :is(th, td):nth-child(4), #table :is(th, td):nth-child(5) { display: none; } }
 </style>
 </head>
 <body>

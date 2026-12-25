@@ -34,6 +34,8 @@
   .meter u { position: absolute; left: calc(var(--avg) * 100%); top: -4px; bottom: -4px; border-left: 2px solid var(--ink); }
   .comment { min-width: 240px; color: var(--muted); }
   @media (max-width: 600px) { .parts thead th { white-space: normal; vertical-align: bottom; } #rank .r { min-height: 48px; } #detail .big-n { font-size: 64px; line-height: 60px; } }
+  /* Narrower screens drop the least important columns first, so the status is never off the edge */
+  @media (max-width: 900px) { #table :is(th, td):nth-child(8) { display: none; } }
 </style>
 </head>
 <body>

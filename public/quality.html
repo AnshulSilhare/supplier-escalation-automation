@@ -26,6 +26,10 @@
     #table th:last-child, #table td:last-child { padding-right: 16px; }
   }
   .pop .facts { justify-content: start; margin: 0 0 20px; }
+  /* Narrower screens drop the least important columns first, so the status is never off the edge */
+  @media (max-width: 1439px) { #table :is(th, td):nth-child(4) { display: none; } }
+  @media (max-width: 1120px) { #table :is(th, td):nth-child(11) { display: none; } }
+  @media (max-width: 900px) { #table :is(th, td):nth-child(2), #table :is(th, td):nth-child(5), #table :is(th, td):nth-child(6) { display: none; } }
 </style>
 </head>
 <body>

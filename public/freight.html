@@ -30,6 +30,8 @@
   .key i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px; vertical-align: -1px; }
   #table td { white-space: nowrap; }
   @media (max-width: 600px) { .carriers th:first-child, .carriers td:first-child { width: 80px; } .carriers th:last-child, .carriers td:last-child { width: 84px; } #table th, #table td { padding-left: 8px; padding-right: 8px; } #table th:first-child, #table td:first-child { padding-left: 16px; } #table th:last-child, #table td:last-child { padding-right: 16px; } }
+  /* Narrower screens drop the least important columns first, so the status is never off the edge */
+  @media (max-width: 900px) { #table :is(th, td):nth-child(2), #table :is(th, td):nth-child(5) { display: none; } }
 </style>
 </head>
 <body>
