@@ -236,6 +236,8 @@
 <script>
   // ── API contract (do not change) ──
   const RUN_URL     = `${window.N8N_BASE_URL}/webhook/run-po-automation`;
+  // Same subject as the "Decide" step in the n8n Approve Webhook workflow
+  const emailSubject = (po) => `Status update needed for PO ${po}`;
   const APPROVE_URL = `${window.N8N_BASE_URL}/webhook/approve-po`;
 
   // All sample rows, the sample audit log and the one "as of" date live in data/sample.js
@@ -563,7 +565,7 @@
           <table class="checks"><thead><tr><th>Check</th><th>This order</th><th>Should be</th></tr></thead>
           <tbody>${checkRows(p).map(([name, value, rule, bad]) => `<tr><td>${name}</td><td>${bad ? CT.st('act', esc(value)) : esc(value)}</td><td class="muted">${rule}</td></tr>`).join('')}</tbody></table></div>
         <div><h3>${state === '' ? 'Supplier email' : 'Drafted email'}</h3>${draft
-          ? `<div class="mail"><dl><dt>To</dt><dd>${esc(p.Supplier_Email || 'Not given')}</dd><dt>Subject</dt><dd>Urgent: Update on PO ${esc(p.PO_Number)} – ${esc(p.SKU)}</dd></dl><pre>${esc(draft)}</pre></div>`
+          ? `<div class="mail"><dl><dt>To</dt><dd>${esc(p.Supplier_Email || 'Not given')}</dd><dt>Subject</dt><dd>${esc(emailSubject(p.PO_Number))}</dd></dl><pre>${esc(draft)}</pre></div>`
           : `<p class="muted">${state === '' ? 'No email is needed for this order.' : 'Not drafted yet.'}</p>`}</div>
       </div>
       <div class="decide">${foot}</div>`;
@@ -659,7 +661,7 @@
 
   function openEmailFromLog(log) {   // read only: decisions are made on the desk
     $('email-to').textContent = findPO(log.PO_Number)?.Supplier_Email || 'Not given';
-    $('email-subject').textContent = `Urgent: Update on PO ${log.PO_Number}`;
+    $('email-subject').textContent = emailSubject(log.PO_Number);
     $('email-body').textContent = log.Drafted_Email || 'There is no email draft.';
     $('email-modal').showModal();
   }

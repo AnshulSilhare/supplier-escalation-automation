@@ -198,6 +198,9 @@ async function run(wf, startName, world, input = {}) {
   check('Approve', 'Reply', [200, true, 'APPROVED'], [r.status, r.body.success, r.body.state]);
   check('Approve', 'Supplier emails sent', 1, toSupplier().length);
   check('Approve', 'The email is the stored draft', 'AI draft for ' + a, toSupplier()[0].body);
+  const page = await (await fetch('../public/escalation.html', { cache: 'no-store' })).text();
+  const pageSubject = new Function('po', 'return ' + (/const emailSubject = \(po\) => (`[^`]*`)/.exec(page) || [])[1]);
+  check('Approve', 'The page shows the subject that is sent', toSupplier()[0].subject, pageSubject(a));
   check('Approve', 'State in the sheet', 'APPROVED', row(a).Approval_State);
   const last = w.sheet.Execution_Log.at(-1);
   check('Approve', 'Last log row', [a, 'APPROVED', 'Supplier Email Sent', row(a).Risk_Level], [last.PO_Number, last.Approval_Status, last.Action_Taken, last.Risk_Level]);
