@@ -108,8 +108,9 @@ python -m http.server 8000
 2. Import the files in `workflows/`. They work with n8n 1.123.
 3. Connect your own Google, Gmail and Gemini accounts, and choose your own sheet.
 4. Replace the alert and recap email addresses with yours.
-5. Put your own test inbox in the supplier email column **before** you start anything. Approving an order sends a real email.
-6. Set your n8n address in `public/config.js`.
+5. In the settings of each workflow, set **Error Workflow** to `PO Automation - Error Handler`. n8n does not keep this link when you import a file, and without it no alert email is sent.
+6. Put your own test inbox in the supplier email column **before** you start anything. Approving an order sends a real email.
+7. Set your n8n address in `public/config.js`.
 
 **Where things are**
 
