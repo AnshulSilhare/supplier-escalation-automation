@@ -1,417 +1,121 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FREIGHT & SHIPMENT TRACKER</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        :root {
-            --accent: #38BDF8;
-            --accent-rgb: 56, 189, 248;
-        }
-        
-        [data-theme="dark"] {
-            --bg: #0B0E14;
-            --surface: #12161F;
-            --surface2: #1A1F2B;
-            --ink: #E8E6E1;
-            --muted: #7A7670;
-            --line: #232836;
-            --glass-border: rgba(255, 255, 255, 0.08);
-            
-            --success: #10B981;
-            --warning: #F59E0B;
-            --danger: #EF4444;
-            --success-bg: rgba(16, 185, 129, 0.1);
-            --warning-bg: rgba(245, 158, 11, 0.1);
-            --danger-bg: rgba(239, 68, 68, 0.1);
-            --info-bg: rgba(56, 189, 248, 0.1);
-        }
-
-        [data-theme="light"] {
-            --bg: #F4F5F7;
-            --surface: #FFFFFF;
-            --surface2: #F9FAFB;
-            --ink: #111827;
-            --muted: #6B7280;
-            --line: #D1D5DB;
-            --glass-border: rgba(0, 0, 0, 0.08);
-            
-            --success: #059669;
-            --warning: #D97706;
-            --danger: #DC2626;
-            --success-bg: rgba(16, 185, 129, 0.1);
-            --warning-bg: rgba(245, 158, 11, 0.1);
-            --danger-bg: rgba(239, 68, 68, 0.1);
-            --info-bg: rgba(56, 189, 248, 0.1);
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Calibri', 'Segoe UI', -apple-system, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg);
-            color: var(--ink);
-            min-height: 100vh;
-            padding: 2rem;
-            transition: background-color 0.3s, color 0.3s;
-        }
-
-        .container {
-            max-width: 1280px;
-            margin: 0 auto;
-        }
-
-        /* Header */
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 2rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid var(--line);
-        }
-        
-        .header-title h1 {
-            font-size: 1.5rem;
-            font-weight: 600;
-        }
-        
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-        }
-
-        .connection-status {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.875rem;
-            color: var(--muted);
-        }
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: var(--muted);
-        }
-        .status-dot.connected {
-            background-color: var(--success);
-            box-shadow: 0 0 8px var(--success);
-        }
-
-        button {
-            background-color: var(--accent);
-            color: #000;
-            border: none;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            transition: opacity 0.2s;
-        }
-        button:hover {
-            opacity: 0.9;
-        }
-        
-        .theme-toggle {
-            background: var(--surface2);
-            color: var(--ink);
-            border: 1px solid var(--line);
-            padding: 0.5rem;
-        }
-
-        /* Glass Card */
-        .glass-card {
-            background-color: var(--surface);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            padding: 1.5rem;
-        }
-
-        /* Grid */
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 1.5rem;
-            margin-bottom: 2rem;
-        }
-
-        .kpi-card {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-        
-        .kpi-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            color: var(--muted);
-            font-size: 0.875rem;
-            font-weight: 500;
-        }
-        
-        .kpi-value {
-            font-size: 2rem;
-            font-weight: 700;
-        }
-        
-        /* Layout */
-        .main-content {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 2rem;
-            margin-bottom: 2rem;
-        }
-
-        /* Charts */
-        .chart-container {
-            height: 300px;
-            position: relative;
-        }
-        
-        /* Table */
-        .table-container {
-            overflow-x: auto;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-        th, td {
-            padding: 1rem;
-            border-bottom: 1px solid var(--line);
-            white-space: nowrap;
-        }
-        th {
-            color: var(--muted);
-            font-weight: 500;
-            font-size: 0.875rem;
-        }
-        tr:last-child td {
-            border-bottom: none;
-        }
-        
-        /* Pills */
-        .pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.25rem 0.75rem;
-            border-radius: 9999px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-        
-        .pill.delivered { background-color: var(--success-bg); color: var(--success); }
-        .pill.in_transit { background-color: var(--info-bg); color: var(--accent); }
-        .pill.at_risk { background-color: var(--warning-bg); color: var(--warning); }
-        .pill.delayed { background-color: var(--danger-bg); color: var(--danger); animation: pulse 2s infinite; }
-        
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-            70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-        }
-
-        .section-title {
-            font-size: 1.125rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-        }
-
-    </style>
-    <script src="config.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight | Supply Chain Control Tower</title>
+<meta name="description" content="Delayed shipments, carriers and every shipment on the road.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g fill='%238A93A1'><rect x='11' y='1' width='6' height='5' rx='1.5'/><rect x='3' y='7.5' width='6' height='5' rx='1.5'/><rect x='11' y='7.5' width='6' height='5' rx='1.5'/><rect x='3' y='14' width='6' height='5' rx='1.5'/><rect x='11' y='14' width='6' height='5' rx='1.5'/></g><rect x='3' y='1' width='6' height='5' rx='1.5' fill='%232450B2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shared.css">
+<script src="config.js"></script>
 <script src="data/sample.js"></script>
 <script src="js/metrics.js"></script>
 <script src="js/ui.js"></script>
-<link rel="stylesheet" href="css/old-pages.css">
+<style>
+  .carriers { margin-top: 16px; }
+  .carriers th, .carriers td { padding: 8px 12px; }
+  .carriers th:first-child, .carriers td:first-child { padding-left: 0; width: 96px; font-weight: 500; white-space: nowrap; }
+  .carriers th:first-child { font-weight: 400; }
+  .carriers th:last-child, .carriers td:last-child { padding-right: 0; width: 112px; white-space: nowrap; }
+  .stack { display: flex; gap: 2px; }
+  .stack i { flex: 0 1 calc(var(--v) * 100%); min-width: 20px; height: 24px; border-radius: 4px; color: var(--surface); font-size: 14px; font-style: normal; font-weight: 500; line-height: 24px; text-align: center; }
+  .late { background: var(--critical); }
+  .risk { background: var(--warn); }
+  .way { background: var(--accent); }
+  .done, .stack .done { background: var(--bar); color: var(--ink); }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; padding: 0; list-style: none; }
+  .key i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px; vertical-align: -1px; }
+  #table td { white-space: nowrap; }
+  @media (max-width: 600px) { .carriers th:first-child, .carriers td:first-child { width: 80px; } .carriers th:last-child, .carriers td:last-child { width: 84px; } #table th, #table td { padding-left: 8px; padding-right: 8px; } #table th:first-child, #table td:first-child { padding-left: 16px; } #table th:last-child, #table td:last-child { padding-right: 16px; } }
+</style>
 </head>
 <body>
+<script>CT.nav('freight');</script>
+<main class="wrap" id="main">
+  <header class="head">
+    <div><h1>Freight</h1><p id="line"></p></div>
+    <div class="row"><span id="ct-source"></span><button class="btn" type="button" id="btn-run">Run the freight check</button></div>
+  </header>
 
-
-
-<div class="container">
-    <header>
-        <div class="header-title">
-            <h1>FREIGHT & SHIPMENT TRACKER</h1>
-        </div>
-        <div class="header-actions">
-            <span id="ct-source">Checking connection…</span>
-            <button onclick="runAutomation()" id="btn-run">
-                <i data-lucide="play"></i> Run Automation
-            </button>
-        </div>
-    </header>
-
-    <div class="kpi-grid">
-        <div class="glass-card kpi-card">
-            <div class="kpi-header">
-                <span>Total Shipments</span>
-                <i data-lucide="package"></i>
-            </div>
-            <div class="kpi-value" id="kpi-total">--</div>
-        </div>
-        <div class="glass-card kpi-card">
-            <div class="kpi-header">
-                <span>In Transit</span>
-                <i data-lucide="truck" style="color: var(--accent)"></i>
-            </div>
-            <div class="kpi-value" id="kpi-transit" style="color: var(--accent)">--</div>
-        </div>
-        <div class="glass-card kpi-card">
-            <div class="kpi-header">
-                <span>Delayed</span>
-                <i data-lucide="alert-triangle" style="color: var(--danger)"></i>
-            </div>
-            <div class="kpi-value" id="kpi-delayed" style="color: var(--danger)">--</div>
-        </div>
-        <div class="glass-card kpi-card">
-            <div class="kpi-header">
-                <span>On-Time Delivery %</span>
-                <i data-lucide="clock" id="otd-icon"></i>
-            </div>
-            <div class="kpi-value" id="kpi-otd">--</div>
-            <div class="kpi-sub" id="kpi-otd-sub"></div>
-        </div>
+  <section class="panel lead" aria-label="Delays and carriers">
+    <div class="lead-text" id="worst"></div>
+    <div class="lead-chart">
+      <h2>Shipments by carrier</h2>
+      <p class="muted small">Most delays first</p>
+      <table class="carriers"><thead><tr><th>Carrier</th><th>Shipments</th><th class="n">On time</th></tr></thead><tbody id="summary-tbody"></tbody></table>
+      <ul class="key small muted" id="key"></ul>
+      <p class="total small muted" id="carrier-note"></p>
     </div>
+  </section>
 
-    <div class="main-content">
-        <div class="glass-card">
-            <h2 class="section-title">Shipments by Carrier and Status</h2>
-            <div class="chart-container">
-                <canvas id="carrierChart"></canvas>
-            </div>
-        </div>
+  <section class="panel figs four" id="figs" aria-label="Key figures"></section>
 
-        <div class="glass-card table-container">
-            <h2 class="section-title">Shipment Tracking</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Shipment ID</th>
-                        <th>PO#</th>
-                        <th>Carrier</th>
-                        <th>Route</th>
-                        <th>Ship Date</th>
-                        <th>ETA</th>
-                        <th>Status</th>
-                        <th>Days Left</th>
-                    </tr>
-                </thead>
-                <tbody id="shipment-tbody">
-                    <!-- Rows rendered here -->
-                </tbody>
-            </table>
-        </div>
-
-        <div class="glass-card table-container">
-            <h2 class="section-title">Carrier Performance Summary</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Carrier</th>
-                        <th>Total Shipments</th>
-                        <th>Delivered</th>
-                        <th>On-Time</th>
-                        <th>OTD%</th>
-                    </tr>
-                </thead>
-                <tbody id="summary-tbody">
-                    <!-- Rows rendered here -->
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+  <section class="panel">
+    <div class="panel-head"><div><h2>All shipments</h2><p class="small muted">Delayed first. Timing compares the arrival with the expected date</p></div></div>
+    <div class="scroll"><table id="table">
+      <thead><tr><th data-s>Shipment</th><th class="wide" data-s>PO</th><th class="wide" data-s>Carrier</th><th class="wide" data-s>Route</th><th class="wide" data-s>Shipped</th><th class="wide" data-s>Expected</th><th class="n" data-s>Timing</th><th data-s>Status</th></tr></thead>
+      <tbody id="shipment-tbody"></tbody>
+    </table></div>
+  </section>
+</main>
 
 <script>
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'light');
-    const { esc } = CT;
-    const $ = (id) => document.getElementById(id);
-    const SAMPLE = window.CT_SAMPLE;
+const { esc, plural } = CT;
+const $ = (id) => document.getElementById(id);
 
-    let chart = null;
+const loadData = () => CT.load('freight-data', (d) => d.shipments?.[0]?.carrier && d.shipments[0].status, show);
+const STATUS = { DELAYED: ['act', 'Delayed', 0], AT_RISK: ['wait', 'At risk', 1], IN_TRANSIT: ['move', 'In transit', 2], DELIVERED: ['good hollow', 'Delivered', 3] };
+const status = (r) => STATUS[r.status] || ['good hollow', esc(r.status), 4];
+const route = (r) => `${esc(r.origin)} to ${esc(r.dest)}`;
+// Days after the expected date: until the delivery, or until today when it has not arrived. Negative means early
+const daysAfter = (r, asOf) => (r.status === 'DELIVERED' ? CT.daysUntil(r.deliveredOn, r.eta) : -CT.daysUntil(r.eta, asOf));
+function timing(r, asOf) {
+  if (CT.daysUntil(r.eta, asOf) === null) return 'Not given';
+  const n = daysAfter(r, asOf);
+  if (n > 0) return `${plural(n, 'day', 'days')} late`;
+  return r.status === 'DELIVERED' ? 'On time' : n === 0 ? 'Due today' : `Due in ${plural(-n, 'day', 'days')}`;
+}
 
-    const loadData = () => CT.load('freight-data', (d) => d.shipments?.[0]?.carrier && d.shipments[0].status, show);
+function show(live) {
+  const rows = (live || CT_SAMPLE.freight).shipments, asOf = live?.as_of || CT_SAMPLE.AS_OF, m = CT.freight(rows);
+  const byDelay = [...rows].sort((a, b) => daysAfter(b, asOf) - daysAfter(a, asOf));
+  CT.showSource(!!live, asOf);
+  $('line').textContent = `${m.total - m.delivered} of ${m.total} shipments are still on the road`;
 
-    function show(live) {
-        const rows = (live || SAMPLE.freight).shipments;
-        const asOf = live?.as_of || SAMPLE.AS_OF;
-        CT.showSource(!!live, asOf);
-        render(CT.freight(rows), rows, asOf);
-    }
+  const carriers = [...m.carriers].sort((a, b) => b.delayed - a.delayed || b.atRisk - a.atRisk);
+  const slow = carriers[0], late = byDelay.filter((r) => r.status === 'DELAYED');
+  $('worst').innerHTML = `${CT.st(m.delayed ? 'act' : 'good', m.delayed ? 'Act now' : 'On track')}
+    <p class="big-n${m.delayed ? '' : ' calm'}">${m.delayed}<span>of ${m.total} shipments delayed</span></p>
+    <h2>${!m.delayed ? 'No shipment is delayed' : m.delayed === 1 ? `The delayed shipment is with ${esc(slow.carrier)}` : `${esc(slow.carrier)} has ${slow.delayed} of the ${m.delayed} delays`}</h2>
+    ${late.length ? `<dl class="facts" style="margin-bottom:0">${late.slice(0, 4).map((r) => `<dt>${esc(r.id)}</dt><dd>${timing(r, asOf)}, ${esc(r.carrier)}<br><span class="muted" style="font-weight:400">${route(r)}</span></dd>`).join('')}</dl>` : ''}`;
 
-    function render(m, rows, asOf) {
-        $('kpi-total').textContent = m.total;
-        $('kpi-transit').textContent = m.inTransit;
-        $('kpi-delayed').textContent = m.delayed;
-        $('kpi-otd').textContent = m.otd === null ? 'Too few' : m.otd + '%';
-        $('kpi-otd').style.color = m.otd === null ? 'var(--muted)' : m.otd > 85 ? 'var(--success)' : m.otd >= 70 ? 'var(--warning)' : 'var(--danger)';
-        $('kpi-otd-sub').textContent = `${m.onTime} of ${m.delivered} delivered shipments`;
+  const PARTS = [['late', 'delayed', 'Delayed'], ['risk', 'atRisk', 'At risk'], ['way', 'inTransit', 'In transit'], ['done', 'delivered', 'Delivered']];
+  const max = Math.max(...carriers.map((c) => c.total));
+  $('summary-tbody').innerHTML = carriers.map((c) => {
+    const parts = PARTS.filter(([, k]) => c[k]);
+    return `<tr><td>${esc(c.carrier)}</td>
+      <td><span class="stack" role="img" aria-label="${plural(c.total, 'shipment', 'shipments')}: ${parts.map(([, k, name]) => `${c[k]} ${name.toLowerCase()}`).join(', ')}">${parts.map(([cls, k, name]) => `<i class="${cls}" style="--v:${c[k] / max}" title="${c[k]} ${name.toLowerCase()}">${c[k]}</i>`).join('')}</span></td>
+      <td class="n">${c.delivered ? `${c.onTime} of ${c.delivered}${c.otd === null ? '' : `, ${c.otd}%`}` : '<span class="muted">None yet</span>'}</td></tr>`;
+  }).join('');
+  $('key').innerHTML = PARTS.map(([cls, , name]) => `<li><i class="${cls}"></i>${name}</li>`).join('');
+  $('carrier-note').textContent = 'On time counts delivered shipments. A carrier gets a percentage from 3 deliveries, because fewer say little.';
 
-        $('shipment-tbody').innerHTML = rows.map((r) => `
-            <tr>
-                <td>${esc(r.id)}</td><td>${esc(r.po)}</td><td>${esc(r.carrier)}</td>
-                <td>${esc(r.origin)} &rarr; ${esc(r.dest)}</td>
-                <td>${esc(r.shipDate)}</td><td>${esc(r.eta)}</td>
-                <td><span class="pill ${esc(r.status.toLowerCase())}">${esc(r.status.replace('_', ' '))}</span></td>
-                <td>${r.status === 'DELIVERED' ? '—' : CT.daysUntil(r.eta, asOf)}</td>
-            </tr>`).join('');
+  $('figs').innerHTML = CT.figure('Shipments', m.total, `With ${plural(m.carriers.length, 'carrier', 'carriers')}`)
+    + CT.figure('In transit', m.inTransit, m.atRisk ? `${m.atRisk} more at risk of a delay` : 'None at risk of a delay')
+    + CT.figure('Delayed', m.delayed, 'Not yet arrived')
+    + CT.figure('Delivered on time', m.otd === null ? 'Too few' : m.otd + '%', `${m.onTime} of ${m.delivered} delivered shipments`);
 
-        $('summary-tbody').innerHTML = m.carriers.map((c) => `
-            <tr>
-                <td><strong>${esc(c.carrier)}</strong></td><td>${c.total}</td><td>${c.delivered}</td><td>${c.onTime}</td>
-                <td title="Shown from 3 deliveries">${c.otd === null ? 'Too few' : c.otd + '%'}</td>
-            </tr>`).join('');
-
-        renderChart(m.carriers);
-    }
-
-    function renderChart(carriers) {
-        if (chart) chart.destroy();
-        const set = (label, f, color) => ({ label, data: carriers.map(f), backgroundColor: color, maxBarThickness: 30 });
-        chart = new Chart($('carrierChart').getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: carriers.map((c) => c.carrier),
-                datasets: [
-                    set('Delivered', (c) => c.delivered, '#10B981'),
-                    set('In transit', (c) => c.inTransit, '#38BDF8'),
-                    set('At risk', (c) => c.atRisk, '#F59E0B'),
-                    set('Delayed', (c) => c.delayed, '#EF4444')
-                ]
-            },
-            options: {
-                indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom', labels: { color: CT.css('--ink') } } },
-                scales: {
-                    x: { stacked: true, beginAtZero: true, grid: { color: CT.css('--line') }, ticks: { color: CT.css('--muted'), stepSize: 1 } },
-                    y: { stacked: true, grid: { display: false }, ticks: { color: CT.css('--ink') } }
-                }
-            }
-        });
-    }
-
-    function runAutomation() { CT.run($('btn-run'), 'run-freight', loadData); }
-
-    lucide.createIcons();
-    loadData();
+  $('shipment-tbody').innerHTML = byDelay.map((r) => `<tr><td><b style="font-weight:500">${esc(r.id)}</b><span class="phone-only small muted">${esc(r.carrier)}</span></td>
+    <td class="wide muted">${esc(r.po)}</td><td class="wide">${esc(r.carrier)}</td><td class="wide">${route(r)}</td>
+    <td class="wide" data-v="${esc(r.shipDate)}">${esc(CT.date(r.shipDate))}</td><td class="wide" data-v="${esc(r.eta)}">${esc(CT.date(r.eta))}</td>
+    <td class="n${r.status === 'DELAYED' ? ' bad' : ''}" data-v="${daysAfter(r, asOf)}">${timing(r, asOf)}</td><td data-v="${status(r)[2]}">${CT.st(...status(r))}</td></tr>`).join('');
+  CT.sortable($('table'), 7);
+}
+$('btn-run').onclick = () => CT.run($('btn-run'), 'run-freight', loadData);
+loadData();
 </script>
 </body>
 </html>
-
-

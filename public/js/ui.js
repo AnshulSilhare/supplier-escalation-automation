@@ -10,7 +10,6 @@ window.CT = window.CT || {};
   CT.toggleTheme = function () {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem('sc-theme', root.dataset.theme); } catch (_) { /* the choice lasts for this page only */ }
-    document.dispatchEvent(new Event('ct-theme'));   // pages with charts redraw on this
   };
 
   // ── Icons, drawn here so they show even when outside libraries are blocked ──
@@ -94,10 +93,11 @@ window.CT = window.CT || {};
   CT.board = (rows, words) => rows.map((r) => `<li><a href="${r.page}.html"><b>${r.name}</b>${CT.st(...LEVEL[r.level])}<span>${CT.esc(r[words])}</span>${CT.icon('arrow')}</a></li>`).join('');
 
   // ── Ranked bars drawn with CSS, so they need no chart library ──
-  // rows: { name, value, text, end, tone: '' | 'mid' | 'low', tag, attrs }. limits: [[value, label], ...]
-  CT.rank = (rows, max, limits) => `<ol class="rank"><li class="axis" aria-hidden="true"><span>${limits.map(([at, label]) => `<em style="--at:${at / max}">${label}</em>`).join('')}</span></li>${rows.map((r) => {
+  // rows: { name, value, text, end, tone: '' | 'mid' | 'low', tag, attrs, before }. limits: [[value, label], ...]
+  // before draws a dashed outline up to an earlier, larger value
+  CT.rank = (rows, max, limits) => `<ol class="rank${limits.length ? '' : ' plain'}">${limits.length ? `<li class="axis" aria-hidden="true"><span>${limits.map(([at, label]) => `<em style="--at:${at / max}">${label}</em>`).join('')}</span></li>` : ''}${rows.map((r) => {
     const tag = r.tag || 'div';
-    return `<li><${tag} class="r ${r.tone || ''}" ${r.attrs || ''}><b>${CT.esc(r.name)}</b><span class="track" aria-hidden="true"><i style="--v:${(r.value || 0) / max}"></i></span><span class="n">${r.text}</span><span class="end">${r.end}</span></${tag}></li>`;
+    return `<li><${tag} class="r ${r.tone || ''}" ${r.attrs || ''}><b>${CT.esc(r.name)}</b><span class="track" aria-hidden="true">${r.before ? `<u style="--v:${r.before / max}"></u>` : ''}<i style="--v:${(r.value || 0) / max}"></i></span><span class="n">${r.text}</span><span class="end">${r.end}</span></${tag}></li>`;
   }).join('')}</ol>`;
 
   // ── One pop-up for details. The browser keeps the focus inside, Escape closes it and the focus goes back ──
@@ -114,7 +114,8 @@ window.CT = window.CT || {};
     d.showModal();
   };
 
-  CT.css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  // One number in a strip of figures
+  CT.figure = (label, value, note, cls = '') => `<div><span class="small muted">${label}</span><b class="kpi-value ${cls}">${value}</b><span class="small muted">${note}</span></div>`;
 
   // Fills <span id="ct-source"> in the header. It never says "Live" while sample rows are on screen.
   CT.showSource = function (live, asOf) {
@@ -195,11 +196,11 @@ window.CT = window.CT || {};
     }
   };
 
-  // Written summary. Live text comes from the workflow, sample text is built from the page's own numbers.
+  // Written summary. Live text comes from the workflow, otherwise it is built from the page's own numbers.
   CT.summary = function (el, liveText, sampleHtml) {
     el.style.whiteSpace = liveText ? 'pre-line' : '';
     if (liveText) { el.textContent = liveText; return; }
-    el.innerHTML = `${sampleHtml}<p class="ct-note">Sample text, filled in from the numbers on this page. In a live run Gemini writes it.</p>`;
+    el.innerHTML = `${sampleHtml}<p class="ct-note">${mode === 'live' ? 'Filled in from the numbers on this page. The workflow sent no text.' : 'Sample text, filled in from the numbers on this page. In a live run Gemini writes it.'}</p>`;
   };
 
   // Makes the headers marked with data-s sortable by mouse and keyboard, and sorts by one of them now.
@@ -220,19 +221,5 @@ window.CT = window.CT || {};
     });
     const now = heads.findIndex((th) => th.hasAttribute('aria-sort'));
     if (now >= 0) sort(now, heads[now].getAttribute('aria-sort')); else sort(col, dir);
-  };
-
-  // Sorts the rows on screen. Click again to reverse. Used by the pages that are not redesigned yet.
-  CT.sortTable = function (tbodyId, col) {
-    const body = document.getElementById(tbodyId);
-    const asc = !(body.dataset.col === String(col) && body.dataset.dir === 'asc');
-    body.dataset.col = col; body.dataset.dir = asc ? 'asc' : 'desc';
-    const value = (tr) => tr.cells[col].textContent.trim();
-    const number = (s) => (/^[+\-₹]*[\d.]+[%L]?$/.test(s) ? parseFloat(s.replace(/[₹%L]/g, '')) : null);
-    [...body.rows].sort((a, b) => {
-      const x = value(a), y = value(b), nx = number(x), ny = number(y);
-      const d = nx !== null && ny !== null ? nx - ny : x.localeCompare(y);
-      return asc ? d : -d;
-    }).forEach((tr) => body.appendChild(tr));
   };
 })(window.CT);

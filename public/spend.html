@@ -1,386 +1,140 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Procurement Spend Tracker</title>
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <style>
-        :root[data-theme="dark"] {
-            --bg: #0B0E14;
-            --surface: #12161F;
-            --surface2: #1A1F2B;
-            --ink: #E8E6E1;
-            --muted: #7A7670;
-            --line: #232836;
-            --glass-border: rgba(255, 255, 255, 0.1);
-        }
-
-        :root[data-theme="light"] {
-            --bg: #F4F5F7;
-            --surface: #FFFFFF;
-            --surface2: #F9FAFB;
-            --ink: #111827;
-            --muted: #6B7280;
-            --line: #D1D5DB;
-            --glass-border: rgba(0, 0, 0, 0.1);
-        }
-
-        :root {
-            --accent: #F472B6; /* Pink */
-            --accent-glow: rgba(244, 114, 182, 0.2);
-            --green: #10B981;
-            --red: #EF4444;
-            --amber: #F59E0B;
-            --blue: #3B82F6;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Calibri', 'Segoe UI', -apple-system, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg);
-            color: var(--ink);
-            min-height: 100vh;
-            padding: 24px;
-            transition: background-color 0.3s, color 0.3s;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 32px;
-        }
-
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .title {
-            font-size: 24px;
-            font-weight: 600;
-        }
-
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background-color: var(--muted);
-        }
-        .status-dot.connected {
-            background-color: var(--green);
-            box-shadow: 0 0 8px var(--green);
-        }
-
-        .run-btn {
-            background-color: var(--accent);
-            color: #000;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            transition: opacity 0.2s;
-        }
-
-        .run-btn:hover {
-            opacity: 0.9;
-        }
-        
-        .run-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .grid-4 {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 24px;
-            margin-bottom: 24px;
-        }
-
-        .card {
-            background-color: var(--surface);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            padding: 24px;
-        }
-
-        .kpi-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            color: var(--muted);
-            margin-bottom: 12px;
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .kpi-value {
-            font-size: 28px;
-            font-weight: 700;
-        }
-
-        .kpi-icon {
-            color: var(--accent);
-        }
-
-        .text-green { color: var(--green); }
-        .text-red { color: var(--red); }
-        .text-amber { color: var(--amber); }
-
-        .grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 24px;
-            margin-bottom: 24px;
-        }
-        
-        @media (max-width: 900px) {
-            .grid-2 { grid-template-columns: 1fr; }
-        }
-
-        .chart-container {
-            position: relative;
-            height: 300px;
-            width: 100%;
-        }
-
-        .table-container {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-
-        th {
-            padding: 12px 16px;
-            color: var(--muted);
-            font-weight: 500;
-            font-size: 14px;
-            border-bottom: 1px solid var(--line);
-        }
-
-        td {
-            padding: 16px;
-            border-bottom: 1px solid var(--line);
-            font-size: 14px;
-        }
-        
-        tr:last-child td {
-            border-bottom: none;
-        }
-
-        .pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .pill-under { background-color: rgba(16, 185, 129, 0.1); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.2); }
-        .pill-track { background-color: rgba(59, 130, 246, 0.1); color: var(--blue); border: 1px solid rgba(59, 130, 246, 0.2); }
-        .pill-over { background-color: rgba(239, 68, 68, 0.1); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.2); }
-
-        .ai-card {
-            background: linear-gradient(135deg, var(--surface2) 0%, var(--surface) 100%);
-            border: 1px solid var(--accent-glow);
-            box-shadow: 0 4px 20px var(--accent-glow);
-        }
-        
-        .ai-header {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: var(--accent);
-            font-weight: 600;
-            margin-bottom: 12px;
-        }
-
-        .ai-text {
-            line-height: 1.6;
-            color: var(--ink);
-        }
-    </style>
-    <script src="config.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spend | Supply Chain Control Tower</title>
+<meta name="description" content="Procurement spend against the budget, by month, category and supplier.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g fill='%238A93A1'><rect x='11' y='1' width='6' height='5' rx='1.5'/><rect x='3' y='7.5' width='6' height='5' rx='1.5'/><rect x='11' y='7.5' width='6' height='5' rx='1.5'/><rect x='3' y='14' width='6' height='5' rx='1.5'/><rect x='11' y='14' width='6' height='5' rx='1.5'/></g><rect x='3' y='1' width='6' height='5' rx='1.5' fill='%232450B2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shared.css">
+<script src="config.js"></script>
 <script src="data/sample.js"></script>
 <script src="js/metrics.js"></script>
 <script src="js/ui.js"></script>
-<link rel="stylesheet" href="css/old-pages.css">
+<style>
+  .big-n.money { font-size: 80px; line-height: 80px; }
+  .months { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin-top: 20px; padding: 0; list-style: none; text-align: center; font-size: 14px; line-height: 20px; }
+  .months b, .months span { display: block; }
+  .months b { margin-top: 8px; font-weight: 500; }
+  .plot { position: relative; height: 176px; border-bottom: 1px solid var(--line2); }
+  .plot i { position: absolute; left: 16%; right: 16%; bottom: 0; height: calc(var(--v) * 100%); border-radius: 4px 4px 0 0; background: var(--bar); }
+  .plot em { position: absolute; left: 4%; right: 4%; bottom: calc(var(--b) * 100% - 1px); height: 2px; background: var(--ink); }
+  .months .over i { background: var(--warn); }
+  .months .diff { color: var(--muted); }
+  .months .over .diff { color: var(--warn); font-weight: 600; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; padding: 0; list-style: none; }
+  .key i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px; background: var(--bar); vertical-align: -1px; }
+  .key .o { background: var(--warn); }
+  .key .l { height: 2px; border-radius: 0; background: var(--ink); vertical-align: 4px; }
+  .heat { position: relative; }
+  .heat::before { content: ''; position: absolute; inset: 1px; border-radius: 4px; background: var(--accent); opacity: var(--o); }
+  .heat span { position: relative; }
+  #cats th, #cats td { padding-left: 8px; padding-right: 8px; }
+  #cats th:first-child, #cats td:first-child { padding-left: 24px; }
+  #cats th:last-child, #cats td:last-child { padding-right: 24px; }
+  #suppliers li { grid-template-columns: minmax(0, 1fr) 128px 64px; }
+  #suppliers .rest::before { background: var(--bar); }
+  #table td { white-space: nowrap; }
+  @media (max-width: 600px) { .big-n.money { font-size: 56px; line-height: 60px; } .months { gap: 4px; } .figs .long { font-size: 20px; line-height: 28px; } #table th, #table td { padding-left: 8px; padding-right: 8px; } #table th:first-child, #table td:first-child { padding-left: 16px; } #cats th:first-child, #cats td:first-child { padding-left: 16px; } #cats th:last-child, #cats td:last-child { padding-right: 16px; } #suppliers li { grid-template-columns: minmax(0, 1fr) 80px 64px; } }
+</style>
 </head>
 <body>
+<script>CT.nav('spend');</script>
+<main class="wrap" id="main">
+  <header class="head">
+    <div><h1>Procurement spend</h1><p id="line"></p></div>
+    <div class="row"><span id="ct-source"></span><button class="btn" type="button" id="run-automation-btn">Run the spend check</button></div>
+  </header>
 
-
-
-<div class="container">
-    <div class="header">
-        <div class="header-left">
-            <h1 class="title">PROCUREMENT SPEND TRACKER</h1>
-            <span id="ct-source">Checking connection…</span>
-        </div>
-        <button class="run-btn" id="run-automation-btn" onclick="runAutomation()">
-            <i data-lucide="play"></i> Run Automation
-        </button>
+  <section class="panel lead" aria-label="Spend against the budget">
+    <div class="lead-text" id="worst"></div>
+    <div class="lead-chart">
+      <h2>Spend and budget by month</h2>
+      <ul class="key small muted"><li><i></i>Spent, within budget</li><li><i class="o"></i>Spent, over budget</li><li><i class="l"></i>Budget</li></ul>
+      <ol class="months" id="months"></ol>
+      <p class="total small muted">In lakhs of rupees (₹L). The lower figure is the difference from the budget.</p>
     </div>
+  </section>
 
-    <div class="grid-4" id="kpi-container">
-        <!-- KPI Cards will be rendered here -->
-    </div>
+  <section class="panel figs four" id="figs" aria-label="Key figures"></section>
 
-    <div class="grid-2">
-        <div class="card">
-            <h2 class="kpi-header" style="margin-bottom: 16px;">Monthly Spend by Category (Apr-Sep 2026)</h2>
-            <div class="chart-container">
-                <canvas id="barChart"></canvas>
-            </div>
-        </div>
-        <div class="card">
-            <h2 class="kpi-header" style="margin-bottom: 16px;">Spend by Supplier (₹L)</h2>
-            <div class="chart-container">
-                <canvas id="doughnutChart"></canvas>
-            </div>
-        </div>
-    </div>
+  <div class="cols">
+    <section class="panel">
+      <div class="panel-head"><div><h2>Spend by category</h2><p class="small muted">In ₹L. A stronger colour is a higher amount</p></div></div>
+      <div class="scroll"><table id="cats"><thead></thead><tbody></tbody></table></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Spend by supplier</h2></div>
+      <div class="panel-body"><ul class="bars" id="suppliers" style="padding:0"></ul></div>
+    </section>
+  </div>
 
-    <div class="card" style="margin-bottom: 24px;">
-        <h2 class="kpi-header" style="margin-bottom: 16px;">Monthly Budget vs Actual</h2>
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Month</th>
-                        <th>Budget (₹L)</th>
-                        <th>Actual (₹L)</th>
-                        <th>Variance (₹L)</th>
-                        <th>Variance%</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody id="table-body">
-                    <!-- Table rows will be rendered here -->
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <div class="card ai-card">
-        <div class="ai-header">
-            <i data-lucide="sparkles"></i> AI Spend Analysis
-        </div>
-        <div class="ai-text" id="ai-text">
-        </div>
-    </div>
-</div>
-
-<!-- Scripts -->
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <div class="cols">
+    <section class="panel">
+      <div class="panel-head"><div><h2>Budget and actual</h2><p class="small muted">In ₹L</p></div></div>
+      <div class="scroll"><table id="table">
+        <thead><tr><th data-s aria-sort="ascending">Month</th><th class="n wide" data-s>Budget</th><th class="n wide" data-s>Actual</th><th class="n" data-s>Variance</th><th class="n" data-s>Variance %</th><th data-s>Status</th></tr></thead>
+        <tbody id="table-body"></tbody>
+      </table></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Summary</h2></div>
+      <div class="panel-body prose" id="ai-text"></div>
+    </section>
+  </div>
+</main>
 
 <script>
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'light');
-    const { esc } = CT;
-    const $ = (id) => document.getElementById(id);
-    const SAMPLE = window.CT_SAMPLE;
+const { esc, plural } = CT;
+const $ = (id) => document.getElementById(id);
 
-    let charts = [];
+const loadData = () => CT.load('spend-data', (d) => d.months?.length && d.categories && d.suppliers, show);
+const STATUS = { OVER: ['wait', 'Over', 0], ON_TRACK: ['good', 'On budget', 1], UNDER: ['good hollow', 'Under', 2] };
+const sign = (n) => (n > 0 ? '+' : '') + n.toFixed(1);
 
-    const loadData = () => CT.load('spend-data', (d) => d.months?.length && d.categories && d.suppliers, show);
+function show(live) {
+  const m = CT.spend(live || CT_SAMPLE.spend), over = m.variance > 0, top = m.categories[0];
+  const overMonths = m.months.filter((r) => r.status === 'OVER').length, short = (r) => esc(String(r.month).slice(0, 3));
+  const period = `${m.months[0].month} to ${m.months.at(-1).month}`;
+  CT.showSource(!!live, live?.as_of || CT_SAMPLE.AS_OF);
+  $('line').textContent = `${period}. ${overMonths} of ${plural(m.months.length, 'month', 'months')} went over budget`;
 
-    function show(live) {
-        const m = CT.spend(live || SAMPLE.spend);
-        CT.showSource(!!live, live?.as_of || SAMPLE.AS_OF);
-        const over = m.variance > 0;
+  $('worst').innerHTML = `${CT.st(over ? 'wait' : 'good', over ? 'Over budget' : 'Within budget')}
+    <p class="big-n money ${over ? 'mid' : 'calm'}">${CT.lakhs(Math.abs(m.variance))}<span>${over ? 'over budget' : 'under budget'}</span></p>
+    <h2>${m.worst.variance > 0 ? `${esc(m.worst.month)} had the largest overrun` : 'No month went over budget'}</h2>
+    <dl class="facts" style="margin-bottom:0"><dt>Spent</dt><dd>${CT.lakhs(m.actual)}</dd><dt>Budget</dt><dd>${CT.lakhs(m.budget)}</dd>
+      ${m.worst.variance > 0 ? `<dt>${esc(m.worst.month)}</dt><dd>${CT.lakhs(m.worst.variance)} over, ${sign(m.worst.varPct)}%</dd>` : ''}</dl>`;
 
-        const card = (label, icon, value, cls) => `
-            <div class="card">
-                <div class="kpi-header"><span>${label}</span><i data-lucide="${icon}" class="kpi-icon"></i></div>
-                <div class="kpi-value ${cls}">${value}</div>
-            </div>`;
-        $('kpi-container').innerHTML =
-            card('Total Spend (Apr-Sep)', 'indian-rupee', CT.lakhs(m.actual), '') +
-            card('Budget Used', 'pie-chart', m.used + '%', over ? 'text-red' : 'text-green') +
-            card('Top Category', 'tag', `${esc(m.categories[0].name)} (${m.categories[0].share}%)`, '') +
-            card(over ? 'Over Budget' : 'Under Budget', over ? 'trending-up' : 'trending-down', CT.lakhs(Math.abs(m.variance)), over ? 'text-red' : 'text-green');
+  const max = Math.max(...m.months.flatMap((r) => [r.actual, r.budget])) * 1.04;
+  $('months').innerHTML = m.months.map((r) => `<li class="${r.status === 'OVER' ? 'over' : ''}"><div class="plot" aria-hidden="true"><i style="--v:${r.actual / max}"></i><em style="--b:${r.budget / max}"></em></div>
+    <b>${short(r)}</b><span>${r.actual.toFixed(1)}</span><span class="diff">${sign(r.variance)}</span></li>`).join('');
 
-        const pill = { UNDER: 'pill-under', ON_TRACK: 'pill-track', OVER: 'pill-over' };
-        const sign = (n) => (n > 0 ? '+' : '') + n.toFixed(1);
-        $('table-body').innerHTML = m.months.map((r) => {
-            const color = r.variance > 0 ? 'text-red' : r.variance < 0 ? 'text-green' : '';
-            return `
-            <tr>
-                <td>${esc(r.month)}</td><td>${r.budget.toFixed(1)}</td><td>${r.actual.toFixed(1)}</td>
-                <td class="${color}">${sign(r.variance)}</td><td class="${color}">${sign(r.varPct)}%</td>
-                <td><span class="pill ${pill[r.status]}">${r.status.replace('_', ' ')}</span></td>
-            </tr>`;
-        }).join('');
+  $('figs').innerHTML = CT.figure('Total spend', CT.lakhs(m.actual), esc(period))
+    + CT.figure('Budget used', m.used + '%', `Of ${CT.lakhs(m.budget)}`)
+    + CT.figure('Top category', `${esc(top.name)} (${top.share}%)`, `${CT.lakhs(top.total)} of the spend`, 'long')
+    + CT.figure(over ? 'Over budget' : 'Under budget', CT.lakhs(Math.abs(m.variance)), `${overMonths} of ${plural(m.months.length, 'month', 'months')} over`);
 
-        renderCharts(m);
-        CT.summary($('ai-text'), live?.ai_narrative, `
-            <p>Spend is ${CT.lakhs(m.actual)} against a budget of ${CT.lakhs(m.budget)}, which is ${m.used}% of budget.
-            ${esc(m.worst.month)} had the largest overrun at ${sign(m.worst.varPct)}%.
-            ${esc(m.categories[0].name)} is the largest category at ${m.categories[0].share}% of spend.</p>
-            <p>Recommended: review ${esc(m.categories[0].name.toLowerCase())} buying for the next quarter and check forward pricing with the largest suppliers.</p>`);
-        lucide.createIcons();
-    }
+  const high = Math.max(...m.categories.flatMap((c) => c.values));
+  $('cats').tHead.innerHTML = `<tr><th>Category</th>${m.months.map((r) => `<th class="n wide">${short(r)}</th>`).join('')}<th class="n">Total</th><th class="n">Share</th></tr>`;
+  $('cats').tBodies[0].innerHTML = m.categories.map((c) => `<tr><td>${esc(c.name)}</td>${c.values.map((v) => `<td class="n wide heat" style="--o:${(0.28 * v / high).toFixed(3)}"><span>${Number(v).toFixed(1)}</span></td>`).join('')}<td class="n"><b style="font-weight:600">${c.total.toFixed(1)}</b></td><td class="n">${c.share}%</td></tr>`).join('');
 
-    function renderCharts(m) {
-        charts.forEach((c) => c.destroy());
-        const ink = CT.css('--ink'), line = CT.css('--line');
-        const pinks = ['#BE185D', '#DB2777', '#F472B6', '#FBCFE8'];
-        charts = [
-            new Chart($('barChart').getContext('2d'), {
-                type: 'bar',
-                data: { labels: m.months.map((r) => r.month.slice(0, 3)), datasets: m.categories.map((c, i) => ({ label: c.name, data: c.values, backgroundColor: pinks[i % 4] })) },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    scales: { x: { stacked: true, grid: { display: false }, ticks: { color: ink } }, y: { stacked: true, grid: { color: line }, ticks: { color: ink } } },
-                    plugins: { legend: { labels: { color: ink } } }
-                }
-            }),
-            new Chart($('doughnutChart').getContext('2d'), {
-                type: 'doughnut',
-                data: { labels: m.suppliers.map((s) => s.name), datasets: [{ data: m.suppliers.map((s) => s.value), backgroundColor: ['#9D174D', ...pinks], borderWidth: 1, borderColor: CT.css('--surface') }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: ink } } } }
-            })
-        ];
-    }
+  $('suppliers').innerHTML = m.suppliers.map((s) => `<li><span>${esc(s.name)}</span><i class="${s.name === 'Others' ? 'rest' : ''}" style="--v:${s.value / m.actual}"></i><span class="n">₹${s.value.toFixed(1)}L</span></li>`).join('')
+    + `<li style="padding-top:12px;border-top:1px solid var(--line)"><span>Total</span><span></span><b class="n" style="font-weight:600">₹${m.actual.toFixed(1)}L</b></li>`;
 
-    function runAutomation() { CT.run($('run-automation-btn'), 'run-spend', loadData); }
+  $('table-body').innerHTML = m.months.map((r, i) => `<tr><td data-v="${i}">${esc(r.month)}</td><td class="n wide">${r.budget.toFixed(1)}</td><td class="n wide">${r.actual.toFixed(1)}</td>
+    <td class="n" data-v="${r.variance}">${sign(r.variance)}</td><td class="n" data-v="${r.varPct}">${sign(r.varPct)}%</td><td data-v="${STATUS[r.status][2]}">${CT.st(STATUS[r.status][0], STATUS[r.status][1])}</td></tr>`).join('');
+  CT.sortable($('table'), 0);
 
-    lucide.createIcons();
-    loadData();
+  CT.summary($('ai-text'), live?.ai_narrative, `
+    <p>Spend is ${CT.lakhs(m.actual)} against a budget of ${CT.lakhs(m.budget)}, which is <b>${m.used}%</b> of the budget.
+    ${m.worst.variance > 0 ? `${esc(m.worst.month)} had the largest overrun at ${sign(m.worst.varPct)}%.` : ''} ${esc(top.name)} is the largest category at ${top.share}% of spend.</p>
+    <p><b>Recommended:</b> review ${esc(top.name.toLowerCase())} buying for the next quarter and check forward pricing with the largest suppliers.</p>`);
+}
+$('run-automation-btn').onclick = () => CT.run($('run-automation-btn'), 'run-spend', loadData);
+loadData();
 </script>
-
-<style>
-    .lucide-spin { animation: spin 2s linear infinite; }
-    @keyframes spin { 100% { transform: rotate(360deg); } }
-</style>
 </body>
 </html>
-
-

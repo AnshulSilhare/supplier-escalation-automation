@@ -1,432 +1,104 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Customer Order Fulfillment</title>
-    <!-- Inter Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-    <style>
-        :root {
-            /* Fallback/Default values (Dark theme) */
-            --bg: #0B0E14;
-            --surface: #12161F;
-            --surface2: #1A1F2B;
-            --ink: #E8E6E1;
-            --muted: #7A7670;
-            --line: #232836;
-            --glass-border: rgba(255, 255, 255, 0.1);
-            
-            --accent: #FB923C;
-            --accent-glow: rgba(251, 146, 60, 0.2);
-            --accent-muted: rgba(251, 146, 60, 0.1);
-            
-            --green: #22C55E;
-            --amber: #F59E0B;
-            --red: #EF4444;
-            --blue: #3B82F6;
-            --sky: #0EA5E9;
-            --gray: #6B7280;
-        }
-
-        [data-theme="light"] {
-            --bg: #F4F5F7;
-            --surface: #FFFFFF;
-            --surface2: #F9FAFB;
-            --ink: #111827;
-            --muted: #6B7280;
-            --line: #D1D5DB;
-            --glass-border: rgba(0, 0, 0, 0.1);
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: 'Calibri', 'Segoe UI', -apple-system, sans-serif;
-            background-color: var(--bg);
-            color: var(--ink);
-            min-height: 100vh;
-            padding: 24px;
-            transition: background-color 0.3s, color 0.3s;
-        }
-
-        /* Header */
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 24px;
-        }
-
-        .header-title {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 24px;
-            font-weight: 600;
-        }
-
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background-color: var(--green);
-            box-shadow: 0 0 8px var(--green);
-            display: inline-block;
-        }
-
-        .status-dot.disconnected {
-            background-color: var(--red);
-            box-shadow: 0 0 8px var(--red);
-        }
-
-        .btn-run {
-            background-color: var(--accent);
-            color: #000;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.2s;
-            font-size: 14px;
-        }
-
-        .btn-run:hover {
-            opacity: 0.9;
-            box-shadow: 0 0 16px var(--accent-glow);
-        }
-
-        /* Glass Cards */
-        .card {
-            background-color: rgba(18, 22, 31, 0.6);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            padding: 20px;
-        }
-
-        [data-theme="light"] .card {
-            background-color: rgba(255, 255, 255, 0.7);
-        }
-
-        /* KPI Grid */
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 20px;
-            margin-bottom: 24px;
-        }
-
-        .kpi-card {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .kpi-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            color: var(--muted);
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .kpi-value {
-            font-size: 28px;
-            font-weight: 700;
-            display: flex;
-            align-items: baseline;
-            gap: 8px;
-        }
-
-        .kpi-value.green { color: var(--green); }
-        .kpi-value.amber { color: var(--amber); }
-        .kpi-value.red { color: var(--red); }
-
-        /* Main Content Grid */
-        .main-grid {
-            display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 24px;
-            margin-bottom: 24px;
-        }
-
-        @media (max-width: 1024px) {
-            .main-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        /* Charts & Intelligence */
-        .section-title {
-            font-size: 16px;
-            font-weight: 600;
-            margin-bottom: 16px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .chart-container {
-            height: 300px;
-            position: relative;
-        }
-
-        .intelligence-card {
-            background: linear-gradient(145deg, var(--surface), var(--surface2));
-            border-left: 4px solid var(--accent);
-        }
-
-        .intelligence-text {
-            color: var(--muted);
-            line-height: 1.6;
-            font-size: 14px;
-        }
-
-        .intelligence-text strong {
-            color: var(--ink);
-        }
-
-        /* Table */
-        .table-container {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-
-        th {
-            padding: 12px 16px;
-            color: var(--muted);
-            font-weight: 500;
-            font-size: 14px;
-            border-bottom: 1px solid var(--line);
-            cursor: pointer;
-            user-select: none;
-            white-space: nowrap;
-        }
-
-        th:hover {
-            color: var(--ink);
-        }
-
-        td {
-            padding: 16px;
-            font-size: 14px;
-            border-bottom: 1px solid var(--line);
-            white-space: nowrap;
-        }
-
-        tr:last-child td {
-            border-bottom: none;
-        }
-
-        /* Pills */
-        .pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 4px 10px;
-            border-radius: 9999px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .pill.placed { background-color: rgba(107, 114, 128, 0.15); color: var(--gray); }
-        .pill.picked { background-color: rgba(245, 158, 11, 0.15); color: var(--amber); }
-        .pill.shipped { background-color: rgba(59, 130, 246, 0.15); color: var(--blue); }
-        .pill.in_transit { background-color: rgba(14, 165, 233, 0.15); color: var(--sky); }
-        .pill.delivered { background-color: rgba(34, 197, 94, 0.15); color: var(--green); }
-
-    </style>
-    <script src="config.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fulfillment | Supply Chain Control Tower</title>
+<meta name="description" content="Orders from placed to delivered, and what is not yet shipped.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g fill='%238A93A1'><rect x='11' y='1' width='6' height='5' rx='1.5'/><rect x='3' y='7.5' width='6' height='5' rx='1.5'/><rect x='11' y='7.5' width='6' height='5' rx='1.5'/><rect x='3' y='14' width='6' height='5' rx='1.5'/><rect x='11' y='14' width='6' height='5' rx='1.5'/></g><rect x='3' y='1' width='6' height='5' rx='1.5' fill='%232450B2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shared.css">
+<script src="config.js"></script>
 <script src="data/sample.js"></script>
 <script src="js/metrics.js"></script>
 <script src="js/ui.js"></script>
-<link rel="stylesheet" href="css/old-pages.css">
+<style>
+  #table td { white-space: nowrap; }
+  @media (max-width: 600px) { #table th, #table td { padding-left: 8px; padding-right: 8px; } #table th:first-child, #table td:first-child { padding-left: 16px; } #table th:last-child, #table td:last-child { padding-right: 16px; } }
+</style>
 </head>
 <body>
+<script>CT.nav('fulfillment');</script>
+<main class="wrap" id="main">
+  <header class="head">
+    <div><h1>Order fulfillment</h1><p id="line"></p></div>
+    <div class="row"><span id="ct-source"></span><button class="btn" type="button" id="btn-run">Run the fulfillment check</button></div>
+  </header>
 
-
-
-    <header>
-        <div class="header-title">
-            Customer Order Fulfillment
-            <span id="ct-source">Checking connection…</span>
-        </div>
-        <button class="btn-run" id="btn-run" onclick="runAutomation()">
-            <i data-lucide="zap" width="16" height="16"></i>
-            Run Automation
-        </button>
-    </header>
-
-    <div class="kpi-grid">
-        <div class="card kpi-card">
-            <div class="kpi-header">
-                <span>Total Orders</span>
-                <i data-lucide="shopping-cart" width="18" height="18" style="color: var(--accent);"></i>
-            </div>
-            <div class="kpi-value" id="kpi-total">--</div>
-        </div>
-
-        <div class="card kpi-card">
-            <div class="kpi-header">
-                <span>Perfect Order Rate</span>
-                <i data-lucide="check-circle-2" width="18" height="18" style="color: var(--accent);"></i>
-            </div>
-            <div class="kpi-value" id="kpi-por">--</div>
-            <div class="kpi-sub" id="kpi-por-sub"></div>
-        </div>
-
-        <div class="card kpi-card">
-            <div class="kpi-header">
-                <span>Avg Cycle Time</span>
-                <i data-lucide="clock" width="18" height="18" style="color: var(--accent);"></i>
-            </div>
-            <div class="kpi-value" id="kpi-cycle">--</div>
-            <div class="kpi-sub" id="kpi-cycle-sub"></div>
-        </div>
-
-        <div class="card kpi-card">
-            <div class="kpi-header">
-                <span>Pending Dispatch</span>
-                <i data-lucide="package" width="18" height="18" style="color: var(--accent);"></i>
-            </div>
-            <div class="kpi-value" id="kpi-pending">--</div>
-            <div class="kpi-sub">Placed but not yet shipped</div>
-        </div>
+  <section class="panel lead" aria-label="Orders at each step">
+    <div class="lead-text" id="worst"></div>
+    <div class="lead-chart">
+      <h2>Orders that reached each step</h2>
+      <p class="muted small">The dashed part has not reached the step yet</p>
+      <div id="pipeline"></div>
+      <p class="total small muted">Perfect orders are a share of the delivered orders, not a step.</p>
     </div>
+  </section>
 
-    <div class="main-grid">
-        <div class="card">
-            <div class="section-title">
-                <i data-lucide="bar-chart-3" width="18" height="18" style="color: var(--accent);"></i>
-                Fulfillment Pipeline
-            </div>
-            <div class="chart-container">
-                <canvas id="pipelineChart"></canvas>
-            </div>
-        </div>
+  <div class="cols even">
+    <section class="panel">
+      <div class="panel-head"><h2>Summary</h2></div>
+      <div class="panel-body prose" id="ai-text"></div>
+    </section>
+    <section class="panel figs two" id="figs" aria-label="Key figures"></section>
+  </div>
 
-        <div class="card intelligence-card">
-            <div class="section-title">
-                <i data-lucide="lightbulb" width="18" height="18" style="color: var(--accent);"></i>
-                Fulfillment Intelligence
-            </div>
-            <div class="intelligence-text" id="ai-text">
-            </div>
-        </div>
-    </div>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Recent orders</h2><p class="small muted" id="table-note"></p></div></div>
+    <div class="scroll"><table id="table">
+      <thead><tr><th data-s>Order</th><th class="wide" data-s>Customer</th><th class="wide" data-s>Region</th><th class="wide" data-s>SKU</th><th class="n wide" data-s>Quantity</th><th class="wide" data-s>Ordered</th><th class="n" data-s>Cycle days</th><th data-s>Status</th></tr></thead>
+      <tbody id="table-body"></tbody>
+    </table></div>
+  </section>
+</main>
 
-    <div class="card">
-        <div class="section-title">
-            <i data-lucide="list-ordered" width="18" height="18" style="color: var(--accent);"></i>
-            Recent Orders
-        </div>
-        <div class="table-container">
-            <table id="orders-table">
-                <thead>
-                    <tr>
-                        <th onclick="sortTable(0)">Order ID</th>
-                        <th onclick="sortTable(1)">Customer</th>
-                        <th onclick="sortTable(2)">Region</th>
-                        <th onclick="sortTable(3)">SKU</th>
-                        <th onclick="sortTable(4)">Qty</th>
-                        <th onclick="sortTable(5)">Date</th>
-                        <th onclick="sortTable(6)">Status</th>
-                        <th onclick="sortTable(7)">Cycle Days</th>
-                    </tr>
-                </thead>
-                <tbody id="table-body">
-                    <!-- Data injected via JS -->
-                </tbody>
-            </table>
-        </div>
-    </div>
+<script>
+const { esc, plural } = CT;
+const $ = (id) => document.getElementById(id);
 
-    <script>
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('sc-theme') || 'light');
-    const { esc } = CT;
-    const $ = (id) => document.getElementById(id);
-    const SAMPLE = window.CT_SAMPLE;
+const loadData = () => CT.load('fulfillment-data', (d) => d.pipeline?.length === 5 && d.orders?.[0]?.status, show);
+const STATUS = { PLACED: ['wait hollow', 'Placed', 0], PICKED: ['wait', 'Picked', 1], SHIPPED: ['move', 'Shipped', 2], IN_TRANSIT: ['move', 'In transit', 3], DELIVERED: ['good hollow', 'Delivered', 4] };
+const status = (o) => STATUS[o.status] || ['good hollow', esc(o.status), 5];
+const step = (name) => { const s = String(name).replace(/^Orders /, ''); return s[0].toUpperCase() + s.slice(1).toLowerCase(); };
 
-    let chart = null;
+function show(live) {
+  const d = live || CT_SAMPLE.fulfillment, m = CT.fulfillment(d), drop = m.biggestDrop;
+  const steps = d.pipeline.map((s) => ({ name: step(s.stage), stage: s.stage, value: Number(s.value) }));
+  CT.showSource(!!live, live?.as_of || CT_SAMPLE.AS_OF);
+  $('line').textContent = `${m.delivered} of ${m.total} orders are delivered`;
 
-    const loadData = () => CT.load('fulfillment-data', (d) => d.pipeline?.length === 5 && d.orders?.[0]?.status, show);
+  const wait = m.pendingDispatch;
+  $('worst').innerHTML = `${CT.st(wait ? 'wait' : 'good', wait ? 'Waiting to be shipped' : 'Nothing is waiting')}
+    <p class="big-n ${wait ? 'mid' : 'calm'}">${wait}<span>${wait === 1 ? 'order' : 'orders'} not yet shipped</span></p>
+    <h2>${drop.lost ? `The largest gap is from ${esc(step(drop.from).toLowerCase())} to ${esc(step(drop.to).toLowerCase())}` : 'Every order has moved on'}</h2>
+    <dl class="facts" style="margin-bottom:0"><dt>Waiting to be picked</dt><dd>${plural(steps[0].value - steps[1].value, 'order', 'orders')}</dd>
+      <dt>Picked, waiting to be shipped</dt><dd>${plural(steps[1].value - steps[2].value, 'order', 'orders')}</dd></dl>`;
 
-    function show(live) {
-        const d = live || SAMPLE.fulfillment;
-        const m = CT.fulfillment(d);
-        CT.showSource(!!live, live?.as_of || SAMPLE.AS_OF);
+  $('pipeline').innerHTML = CT.rank(steps.map((s, i) => {
+    const perfect = i === steps.length - 1, before = i && !perfect ? steps[i - 1].value : 0, gap = before - s.value;
+    return { name: s.name, value: s.value, before, text: s.value, tone: drop.lost && s.stage === drop.to ? 'mid' : '',
+      end: `<span class="small muted">${!i ? '' : perfect ? (m.perfectRate === null ? '' : `${m.perfectRate}%`) : gap ? `${gap} fewer` : 'All of them'}</span>` };
+  }), m.total || 1, []);
 
-        $('kpi-total').textContent = m.total;
-        $('kpi-por').textContent = m.perfectRate + '%';
-        $('kpi-por').className = 'kpi-value ' + (m.perfectRate >= 90 ? 'green' : m.perfectRate >= 80 ? 'amber' : 'red');
-        $('kpi-por-sub').textContent = `${m.perfect} of ${m.delivered} delivered orders`;
-        $('kpi-cycle').textContent = m.cycleDays === null ? '—' : `${m.cycleDays.toFixed(1)} days`;
-        $('kpi-cycle-sub').textContent = `Average of the ${m.cycleSample} delivered orders listed below`;
-        $('kpi-pending').textContent = m.pendingDispatch;
-        $('kpi-pending').className = 'kpi-value ' + (m.pendingDispatch <= 10 ? 'green' : 'amber');
+  $('figs').innerHTML = CT.figure('Orders', m.total, 'Placed this month')
+    + CT.figure('Perfect order rate', m.perfectRate === null ? 'None yet' : m.perfectRate + '%', `${m.perfect} of ${m.delivered} delivered orders`)
+    + CT.figure('Average cycle time', m.cycleDays === null ? 'None yet' : `${m.cycleDays.toFixed(1)} days`, `From the ${m.cycleSample} delivered orders listed below`)
+    + CT.figure('Not yet shipped', wait, 'Placed or picked');
 
-        renderChart(d.pipeline);
-        $('table-body').innerHTML = d.orders.map((o) => `
-            <tr>
-                <td style="font-weight: 500;">${esc(o.id)}</td><td>${esc(o.customer)}</td><td>${esc(o.region)}</td>
-                <td><span style="font-family: monospace; color: var(--muted);">${esc(o.sku)}</span></td>
-                <td>${esc(o.qty)}</td><td>${esc(o.date)}</td>
-                <td><span class="pill ${esc(o.status.toLowerCase())}">${esc(o.status.replace('_', ' '))}</span></td>
-                <td>${esc(o.days)}</td>
-            </tr>`).join('');
+  $('table-note').textContent = `The ${d.orders.length} most recent orders, not yet shipped first`;
+  $('table-body').innerHTML = [...d.orders].sort((a, b) => b.days - a.days).map((o) => `<tr><td><b style="font-weight:500">${esc(o.id)}</b><span class="phone-only small muted">${esc(o.customer)}</span></td>
+    <td class="wide">${esc(o.customer)}</td><td class="wide">${esc(o.region)}</td><td class="wide muted">${esc(o.sku)}</td><td class="n wide">${esc(o.qty)}</td>
+    <td class="wide" data-v="${esc(o.date)}">${esc(CT.date(o.date))}</td><td class="n">${esc(o.days)}</td><td data-v="${status(o)[2]}">${CT.st(...status(o))}</td></tr>`).join('');
+  CT.sortable($('table'), 7);
 
-        const drop = m.biggestDrop;
-        CT.summary($('ai-text'), live?.ai_narrative, `
-            <p><strong>${m.perfectRate}%</strong> of delivered orders were perfect orders (${m.perfect} of ${m.delivered}).</p><br>
-            <p>The largest gap in the pipeline is between <strong>${esc(drop.from)}</strong> and <strong>${esc(drop.to)}</strong>: ${drop.lost} orders (${drop.pct}%).
-            ${m.pendingDispatch} orders are waiting to be shipped.</p><br>
-            <p><strong>Recommended:</strong> check dispatch capacity first, then clear the oldest unshipped orders.</p>`);
-        lucide.createIcons();
-    }
-
-    function renderChart(pipeline) {
-        if (chart) chart.destroy();
-        const values = pipeline.map((s) => s.value);
-        chart = new Chart($('pipelineChart').getContext('2d'), {
-            type: 'bar',
-            data: { labels: pipeline.map((s) => s.stage), datasets: [{ label: 'Orders', data: values, backgroundColor: [1, 0.85, 0.7, 0.55, 0.4].map((o) => `rgba(251, 146, 60, ${o})`), borderRadius: 6, borderSkipped: false }] },
-            options: {
-                indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { callbacks: { label: ({ raw, dataIndex: i }) => i === 0 ? `Orders: ${raw}` : `Orders: ${raw} (-${((1 - raw / values[i - 1]) * 100).toFixed(1)}%)` } }
-                },
-                scales: { x: { grid: { color: CT.css('--line') }, ticks: { color: CT.css('--muted') } }, y: { grid: { display: false }, ticks: { color: CT.css('--muted') } } }
-            }
-        });
-    }
-
-    function sortTable(col) { CT.sortTable('table-body', col); }
-    function runAutomation() { CT.run($('btn-run'), 'run-fulfillment', loadData); }
-
-    lucide.createIcons();
-    loadData();
+  CT.summary($('ai-text'), live?.ai_narrative, `${m.perfectRate === null ? '<p>No order is delivered yet.</p>' : `<p><b>${m.perfectRate}%</b> of delivered orders were perfect orders (${m.perfect} of ${m.delivered}).</p>`}
+    <p>${drop.lost ? `The largest gap is from <b>${esc(step(drop.from).toLowerCase())}</b> to <b>${esc(step(drop.to).toLowerCase())}</b>: ${drop.lost} orders (${drop.pct}%). ` : ''}${plural(wait, 'order is', 'orders are')} waiting to be shipped.</p>
+    <p><b>Recommended:</b> check dispatch capacity first, then clear the oldest unshipped orders.</p>`);
+}
+$('btn-run').onclick = () => CT.run($('btn-run'), 'run-fulfillment', loadData);
+loadData();
 </script>
 </body>
 </html>
-
-

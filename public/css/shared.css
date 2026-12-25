@@ -77,14 +77,16 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .panel-body { padding: 0 24px 24px; }
 
 /* Status: always a shape and a word, never colour alone.
-   Square = act or failed, diamond = wait or watch, circle = good. Hollow = nothing left to do. */
+   Square = act or failed, diamond = wait or watch, triangle = on its way, circle = good. Hollow = nothing left to do. */
 .st { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap; }
 .st::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 2px; background: currentColor; }
 .st.act { color: var(--critical); }
 .st.wait { color: var(--warn); }
 .st.good { color: var(--ok); }
+.st.move { color: var(--accent); }
 .st.wait::before { transform: rotate(45deg) scale(0.9); }
 .st.good::before { border-radius: 50%; }
+.st.move::before { border-radius: 0; clip-path: polygon(10% 0, 100% 50%, 10% 100%); }
 .st.hollow::before { background: none; border: 2px solid currentColor; }
 
 /* The six checks of one order, always in the same sequence. Filled = failed. */
@@ -99,6 +101,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .lead-text h2 { max-width: 24ch; font-size: 24px; line-height: 32px; letter-spacing: -0.02em; }
 .lead-chart { padding: 32px 32px 24px; border-left: 1px solid var(--line); }
 .lead-chart > p { margin-top: 4px; }
+.lead-chart > .total { margin-top: 16px; }
 .big-n { margin: 20px 0 16px; color: var(--critical); font-size: 104px; line-height: 88px; font-weight: 600; letter-spacing: -0.045em; }
 .big-n span { margin-left: 8px; font-size: 28px; line-height: 32px; letter-spacing: -0.02em; }
 .big-n.mid { color: var(--warn); }
@@ -110,6 +113,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* Ranked bars, built by CT.rank() in ui.js: name, bar, value, note. Dashed lines are limits. */
 .rank { position: relative; margin: 16px -12px 0; padding: 24px 0 0; list-style: none; }
+.rank.plain { padding-top: 0; }
 .rank .r, .axis { display: grid; grid-template-columns: 168px minmax(0, 1fr) 72px 96px; gap: 12px; align-items: center; width: 100%; padding: 0 12px; }
 .rank .r { position: relative; min-height: 32px; border: 0; border-radius: 8px; background: none; color: inherit; font-size: 14px; line-height: 20px; text-align: left; text-decoration: none; transition: background-color 150ms var(--ease); }
 .rank a.r:hover, .rank button.r:hover { background: var(--hover); }
@@ -117,6 +121,9 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .rank .r > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .track { height: 12px; }
 .track i { display: block; width: calc(var(--v) * 100%); min-width: 4px; height: 100%; border-radius: 2px 4px 4px 2px; background: var(--bar); }
+.track { position: relative; }
+.track u { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%); border: 1px dashed var(--muted); border-radius: 2px 4px 4px 2px; }
+.track i { position: relative; }
 .low .track i { background: var(--critical); }
 .mid .track i { background: var(--warn); }
 .rank .n { white-space: nowrap; }
@@ -137,6 +144,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 /* Two columns below the lead panel, and small bars out of a total */
 .cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; align-items: start; }
 .cols > div { display: grid; gap: 24px; }
+.cols.even { align-items: stretch; }
 .bars { display: grid; gap: 12px; list-style: none; font-size: 14px; line-height: 20px; }
 .bars li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 56px; gap: 16px; align-items: center; }
 .bars i { height: 8px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
@@ -144,6 +152,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* Written summaries */
 .prose { max-width: 76ch; font-size: 14px; line-height: 22px; }
+.prose p, .prose li, .figs span, .small { text-wrap: pretty; }
 .prose p + p, .prose p + ol, .prose ol + p, .prose dl + p { margin-top: 12px; }
 .prose b, .prose strong { font-weight: 600; }
 .prose ol { padding-left: 20px; }
@@ -156,6 +165,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 /* Figures in one strip */
 .figs { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 16px 32px; padding: 20px 24px; }
 .figs.four { grid-template-columns: repeat(4, 1fr); }
+.figs.two { grid-template-columns: 1fr 1fr; align-content: space-evenly; }
 .figs b { display: block; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; }
 .figs b.t { padding: 4px 0; font-size: 16px; line-height: 24px; letter-spacing: 0; overflow-wrap: anywhere; }
 
@@ -240,7 +250,7 @@ dialog.pop::backdrop { background: rgba(10, 13, 18, 0.5); }
   .lead-text h2 { font-size: 20px; line-height: 28px; }
   .lead-text .row, .lead-text .btn { width: 100%; }
   .big-n { margin: 12px 0 8px; font-size: 64px; line-height: 60px; }
-  .big-n span { margin-left: 4px; font-size: 20px; }
+  .big-n span { margin-left: 8px; font-size: 20px; }
   .facts { margin: 12px 0 20px; }
   .lead-chart { padding: 20px 16px 16px; }
   .rank { margin: 12px 0 0; }

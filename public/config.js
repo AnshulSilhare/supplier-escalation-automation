@@ -16,10 +16,6 @@ function getWebhookUrl(endpoint) {
     return `${N8N_BASE_URL}/${clean}${sep}t=${Date.now()}`;
 }
 
-// If the icon or chart library is blocked (some office networks do this), the page still shows its numbers.
-window.lucide = window.lucide || { createIcons() {} };
-window.Chart = window.Chart || class { static defaults = {}; destroy() {} };
-
 window.N8N_BASE_URL = N8N_BASE_URL;
 window.getWebhookUrl = getWebhookUrl;
 
